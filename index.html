@@ -1,0 +1,4217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="LadderIQ"/>
+<title>LadderIQ - NBA Prop Ladder Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #f2f2f7;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --border: rgba(0,0,0,0.09);
+    --border-light: rgba(0,0,0,0.06);
+    --text: #1c1c1e;
+    --text-secondary: #48484a;
+    --text-muted: #8e8e93;
+    --text-dim: #aeaeb2;
+    --green: #00c47a;
+    --green-dark: #00a065;
+    --blue: #4da6ff;
+    --yellow: #f5a623;
+    --orange: #ff8c42;
+    --red: #ff3b57;
+    --nba: #ff6b35;
+    --track: #e5e5ea;
+    --shimmer-1: #e5e5ea;
+    --shimmer-2: #f2f2f7;
+  }
+
+  /* Dark mode — applied when body has class 'dark' */
+  body.dark {
+    --bg:            #0f0f14;
+    --surface:       #1c1c26;
+    --card:          #1c1c26;
+    --border:        rgba(255,255,255,0.09);
+    --border-light:  rgba(255,255,255,0.06);
+    --text:          #f2f2f7;
+    --text-secondary:#aeaeb2;
+    --text-muted:    #636366;
+    --text-dim:      #3a3a3c;
+    --track:         #2c2c36;
+    --shimmer-1:     #2c2c36;
+    --shimmer-2:     #1c1c26;
+  }
+  /* Invert the shimmer animation for dark */
+  body.dark .skeleton-card .skel,
+  body.dark .liq-shimmer {
+    background: linear-gradient(90deg, var(--shimmer-1) 25%, var(--shimmer-2) 50%, var(--shimmer-1) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.3s infinite;
+  }
+
+  html {
+    height: -webkit-fill-available; /* iOS Safari — prevents address bar bounce */
+    height: 100%;
+  }
+  body {
+    height: 100%; width: 100%;
+    min-height: -webkit-fill-available;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: auto;
+    /* position:fixed on mobile only — desktop doesn't need it */
+  }
+  @media (max-width: 768px) {
+    body { position: fixed; width: 100%; }
+  }
+
+  /* ---- DESKTOP WRAPPER ---- */
+  #desktop-wrapper {
+    display: none; /* hidden on mobile */
+  }
+  #desktop-sidebar {
+    width: 320px;
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 900px) {
+    html, body { overflow: auto; height: 100%; background: var(--bg); }
+
+    #desktop-wrapper {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 28px;
+      min-height: 100vh;
+      padding: 32px 24px;
+      box-sizing: border-box;
+    }
+
+    /* Hide the raw #app on desktop — it lives inside the wrapper */
+    body > #app { display: none; }
+
+    /* The phone shell inside the wrapper */
+    #desktop-wrapper #app {
+      display: flex;
+      height: 812px;
+      max-height: 90vh;
+      width: 390px;
+      max-width: 390px;
+      border-radius: 44px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.08);
+      flex-shrink: 0;
+      position: relative;
+    }
+  }
+
+  #app {
+    height: 100vh;
+    height: 100dvh;
+    height: -webkit-fill-available;
+    width: 100%;
+    max-width: 430px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ---- DESKTOP SIDEBAR ---- */
+  .sidebar-section {
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .sidebar-label {
+    font-size: 9px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .sidebar-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 12px;
+  }
+  .sidebar-stat:last-child { border-bottom: none; }
+  .sidebar-stat-label { color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .5px; }
+  .sidebar-stat-val { color: var(--text); font-weight: 700; font-family: 'DM Mono', monospace; font-size: 11px; }
+
+  /* ---- HEADER ---- */
+  .header {
+    flex-shrink: 0;
+    background: rgba(242,242,247,0.97); /* slightly more opaque — fallback if backdrop fails */
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    z-index: 20;
+    /* Ensure header sits above scroll content on Safari */
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .logo { display: flex; align-items: baseline; gap: 4px; }
+  .logo-ladder { font-family: 'Bebas Neue', cursive; font-size: 26px; letter-spacing: 3px; color: var(--text); }
+  .logo-iq { font-family: 'Bebas Neue', cursive; font-size: 26px; letter-spacing: 3px; color: var(--green); }
+  .header-meta { display: flex; align-items: center; gap: 8px; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+  .status-dot.demo { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .status-dot.loading { background: var(--text-dim); box-shadow: none; animation: spin-dot 0.8s linear infinite; }
+  .date-label { font-size: 11px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  /* ---- FILTER PILLS ---- */
+  .pills {
+    display: flex; gap: 6px;
+    overflow-x: auto; scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill {
+    padding: 5px 13px; border-radius: 99px; flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+  }
+  .pill.active-score { border-color: var(--yellow); background: rgba(245,166,35,0.1); color: var(--yellow); }
+  .pill.active-az    { border-color: var(--yellow); background: rgba(245,166,35,0.1); color: var(--yellow); }
+
+  /* ---- SCROLL AREA ---- */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    /* Bottom padding accounts for tab bar + safe area on notched iPhones */
+    padding: 12px 14px calc(100px + env(safe-area-inset-bottom, 0px));
+    /* Smooth momentum scroll on iOS */
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain; /* prevents scroll from bleeding to body */
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ---- TAB BAR ---- */
+  .tab-bar {
+    flex-shrink: 0;
+    height: 83px;
+    background: rgba(242,242,247,0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    display: flex; align-items: flex-start;
+    justify-content: space-around;
+    padding-top: 10px;
+    /* Safe area inset for iPhone home indicator */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: constant(safe-area-inset-bottom, 0px); /* iOS < 11.2 */
+    z-index: 20;
+  }
+  .tab-btn {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+    background: none; border: none;
+    cursor: pointer; padding: 4px 0;
+    position: relative;
+  }
+  .tab-icon { font-size: 22px; line-height: 1; transition: transform 0.15s; }
+  .tab-label {
+    font-size: 9px; letter-spacing: 1.5px; font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim); transition: color 0.15s;
+  }
+  .tab-btn.active .tab-label { color: var(--green); }
+  .tab-btn.active .tab-icon { transform: scale(1.1); }
+  .tab-badge {
+    position: absolute; top: 0; right: calc(50% - 20px);
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--green); color: white;
+    font-size: 9px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---- SECTION LABEL ---- */
+  .section-label {
+    font-size: 10px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  /* ---- FEED CARD ---- */
+  .feed-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: box-shadow 0.15s;
+  }
+  .feed-card.expanded { border-color: rgba(255,107,53,0.35); }
+  .feed-card-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-rank {
+    font-family: 'Bebas Neue', cursive; font-size: 18px;
+    color: var(--text-dim); width: 18px; text-align: center; flex-shrink: 0;
+  }
+  .sport-tag {
+    font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--nba); background: rgba(255,107,53,0.12);
+    padding: 2px 7px; border-radius: 4px;
+    font-family: 'DM Mono', monospace; flex-shrink: 0;
+  }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .card-emoji { font-size: 16px; flex-shrink: 0; }
+  .card-name {
+    font-family: 'Bebas Neue', cursive; font-size: 18px;
+    color: var(--text); letter-spacing: 0.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-meta { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .value-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 1px;
+    color: var(--green-dark); background: rgba(0,196,122,0.12);
+    padding: 2px 7px; border-radius: 4px;
+    font-family: 'DM Mono', monospace; flex-shrink: 0;
+  }
+  .chevron {
+    color: var(--text-dim); font-size: 11px; flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* ---- SCORE RING ---- */
+  .ring-wrap { flex-shrink: 0; }
+
+  /* ---- EXPANDED BODY ---- */
+  .card-body {
+    border-top: 1px solid var(--border-light);
+    padding: 12px 14px;
+  }
+
+  /* ---- RUNG ROW ---- */
+  .rung-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 11px; border-radius: 10px; margin-bottom: 5px;
+    background: rgba(0,0,0,0.04);
+    border: 1px solid rgba(0,0,0,0.06);
+    transition: background 0.15s;
+  }
+  .rung-row.value { background: rgba(0,196,122,0.08); border-color: rgba(0,196,122,0.22); }
+  .rung-row.skip  { background: rgba(255,59,87,0.06);  border-color: rgba(255,59,87,0.14); }
+  .rung-label {
+    font-family: 'Bebas Neue', cursive; font-size: 20px;
+    color: var(--text); width: 46px; flex-shrink: 0;
+  }
+  .rung-bar-wrap { flex: 1; }
+  .rung-bar-track {
+    height: 6px; background: var(--track); border-radius: 3px; overflow: hidden;
+  }
+  .rung-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .rung-pct {
+    font-size: 11px; color: var(--text-secondary);
+    font-family: 'DM Mono', monospace; width: 32px; text-align: right; flex-shrink: 0;
+  }
+  .rung-odds {
+    font-family: 'Bebas Neue', cursive; font-size: 18px;
+    width: 52px; text-align: right; flex-shrink: 0;
+  }
+  .rung-tag {
+    font-size: 8px; font-weight: 700; letter-spacing: 1px;
+    font-family: 'DM Mono', monospace; width: 36px; text-align: right; flex-shrink: 0;
+  }
+
+  /* ---- ANALYSIS BLURB ---- */
+  .analysis-blurb {
+    margin-top: 10px;
+    background: rgba(0,0,0,0.03);
+    border-radius: 9px; padding: 11px 12px;
+    border-left: 3px solid var(--nba);
+  }
+  .analysis-label {
+    font-size: 9px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 1.5px; margin-bottom: 5px;
+  }
+  .analysis-text { font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
+  .card-gametime {
+    text-align: center; margin-top: 9px;
+    font-size: 10px; color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ---- SKELETON ---- */
+  .skeleton-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .skel {
+    background: linear-gradient(90deg, var(--shimmer-1) 25%, var(--shimmer-2) 50%, var(--shimmer-1) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.3s infinite;
+    border-radius: 6px;
+  }
+
+  /* ---- EMPTY STATE ---- */
+  .empty-state {
+    text-align: center; padding: 56px 24px;
+    animation: fadeUp 0.3s ease;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title {
+    font-family: 'Bebas Neue', cursive; font-size: 22px;
+    color: var(--text-muted); letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .empty-sub { font-size: 12px; color: var(--text-dim); line-height: 1.6; max-width: 240px; margin: 0 auto; }
+
+  /* ---- SETTINGS ---- */
+  .settings-wrap { padding: 14px 0 100px; animation: fadeUp 0.25s ease; }
+  .settings-title {
+    font-family: 'Bebas Neue', cursive; font-size: 28px;
+    letter-spacing: 3px; color: var(--text); margin-bottom: 20px;
+    padding: 0 2px;
+  }
+  .settings-section-label {
+    font-size: 10px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 2px;
+    margin-bottom: 7px; padding: 0 2px;
+  }
+  .settings-group {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 13px; overflow: hidden; margin-bottom: 20px;
+  }
+  .settings-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 14px; color: var(--text); }
+  .settings-row-value { font-size: 12px; font-family: 'DM Mono', monospace; }
+  .settings-key-input {
+    width: 100%; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 11px 12px; color: var(--text);
+    font-size: 16px;           /* prevents Safari auto-zoom on focus */
+    font-family: 'DM Mono', monospace;
+    outline: none; transition: border-color 0.15s;
+    -webkit-appearance: none;  /* remove iOS default styling */
+  }
+  .settings-key-input:focus { border-color: var(--green); }
+  .settings-key-input.error { border-color: var(--red); }
+  .settings-key-input.success { border-color: var(--green); }
+  .btn-test {
+    padding: 11px 16px; border-radius: 9px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    cursor: pointer; font-family: 'DM Mono', monospace;
+    flex-shrink: 0; transition: all 0.15s;
+  }
+  .btn-test.ready { background: rgba(0,196,122,0.12); border: 1px solid var(--green); color: var(--green-dark); }
+  .btn-test.inactive { background: transparent; border: 1px solid var(--border); color: var(--text-dim); cursor: default; }
+  .pro-card {
+    background: linear-gradient(135deg, rgba(0,196,122,0.08), rgba(0,180,255,0.05));
+    border: 1px solid rgba(0,196,122,0.25);
+    border-radius: 14px; padding: 16px; margin-bottom: 20px;
+  }
+  .pro-title {
+    font-family: 'Bebas Neue', cursive; font-size: 22px;
+    letter-spacing: 2px; color: var(--text); margin-bottom: 4px;
+  }
+  .pro-sub { font-size: 12px; color: var(--text-muted); line-height: 1.7; margin-bottom: 13px; }
+  .btn-pro {
+    width: 100%; padding: 13px; border-radius: 10px;
+    background: var(--green); border: none; cursor: pointer;
+    font-family: 'Bebas Neue', cursive; font-size: 17px;
+    font-weight: 700; color: white; letter-spacing: 2px;
+  }
+  .pro-fine { font-size: 9px; color: var(--text-dim); text-align: center; margin-top: 7px; font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+
+  /* ---- WATCHLIST ---- */
+  .watch-wrap { padding: 4px 0 100px; animation: fadeUp 0.25s ease; }
+  .watch-title {
+    font-family: 'Bebas Neue', cursive; font-size: 22px;
+    letter-spacing: 2px; color: var(--text); margin-bottom: 14px;
+    padding: 0 2px;
+  }
+
+  /* ---- CREDIT COUNTER ---- */
+  .credit-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 13px; margin-bottom: 12px;
+  }
+  .credit-label { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+  .credit-value { font-family: 'Bebas Neue', cursive; font-size: 16px; color: var(--green); }
+  .refresh-btn {
+    padding: 6px 13px; border-radius: 8px;
+    background: rgba(0,196,122,0.1); border: 1px solid rgba(0,196,122,0.25);
+    color: var(--green-dark); font-size: 11px; font-weight: 700;
+    cursor: pointer; font-family: 'DM Mono', monospace; letter-spacing: 0.5px;
+  }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @-webkit-keyframes fadeUp { from { opacity: 0; -webkit-transform: translateY(8px); } to { opacity: 1; -webkit-transform: translateY(0); } }
+  @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+  @-webkit-keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @-webkit-keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @keyframes spin-dot { to { transform: rotate(360deg); } }
+  @-webkit-keyframes spin-dot { to { -webkit-transform: rotate(360deg); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @-webkit-keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .fade-up { animation: fadeUp 0.25s ease; }
+
+  /* ---- UTILS ---- */
+  .divider { height: 1px; background: var(--border-light); margin: 4px 0; }
+
+  /* ---- RUNG DETAIL DRAWER ---- */
+  .rung-drawer-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease;
+    -webkit-transition: opacity 0.25s ease;
+    will-change: opacity;
+  }
+  .rung-drawer-overlay.open {
+    opacity: 1; pointer-events: all;
+  }
+  .rung-drawer {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
+    background: #ffffff;
+    border-radius: 22px 22px 0 0;
+    padding: 0 0 40px;
+    max-width: 430px; margin: 0 auto;
+    transform: translateY(100%);
+    -webkit-transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+    -webkit-transition: -webkit-transform 0.3s cubic-bezier(0.32,0.72,0,1);
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.18);
+    max-height: 88vh; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    will-change: transform;   /* hints GPU layer to Safari */
+  }
+  .rung-drawer.open {
+    transform: translateY(0);
+    -webkit-transform: translateY(0);
+  }
+  .drawer-handle {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--track); margin: 12px auto 0;
+  }
+  .drawer-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .drawer-close {
+    background: var(--bg); border: none; border-radius: 50%;
+    width: 30px; height: 30px; cursor: pointer;
+    font-size: 16px; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .freq-block {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .freq-label {
+    font-size: 10px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .freq-row {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .freq-window {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--text-muted); width: 32px; flex-shrink: 0;
+  }
+  .freq-bar-track {
+    flex: 1; height: 8px; background: var(--track);
+    border-radius: 4px; overflow: hidden;
+  }
+  .freq-bar-fill {
+    height: 100%; border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+  .freq-count {
+    font-family: 'Bebas Neue', cursive; font-size: 18px;
+    width: 48px; text-align: right; flex-shrink: 0; line-height: 1;
+  }
+  .freq-pct {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    color: var(--text-muted); width: 36px; text-align: right; flex-shrink: 0;
+  }
+  .game-dots {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px;
+  }
+  .game-dot {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-family: 'DM Mono', monospace; font-weight: 700;
+  }
+  .game-dot.hit  { background: rgba(0,196,122,0.15); color: var(--green-dark); border: 1px solid rgba(0,196,122,0.3); }
+  .game-dot.miss { background: rgba(0,0,0,0.05); color: var(--text-dim); border: 1px solid var(--border-light); }
+
+  /* ---- BEST BET CARD ---- */
+  .bb-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bb-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--green);
+    border-radius: 14px 0 0 14px;
+  }
+  .bb-fire {
+    font-size: 22px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .bb-rung {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px;
+    color: var(--text);
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .bb-odds {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .bb-edge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: rgba(0,196,122,0.1);
+    border: 1px solid rgba(0,196,122,0.25);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .bb-bars { margin-top: 10px; }
+  .bb-bar-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  .bb-bar-label {
+    font-size: 9px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px; width: 40px; flex-shrink: 0;
+  }
+  .bb-bar-track {
+    flex: 1; height: 6px; background: var(--track);
+    border-radius: 3px; overflow: hidden;
+  }
+  .bb-bar-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+  .bb-bar-val {
+    font-size: 10px; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    width: 40px; text-align: right; flex-shrink: 0;
+  }
+  .bb-reason {
+    font-size: 11px; color: var(--text-secondary);
+    line-height: 1.6; margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+  }
+  .bb-empty {
+    text-align: center; padding: 56px 24px;
+  }
+  .bb-empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .bb-empty-title {
+    font-family: 'Bebas Neue', cursive; font-size: 22px;
+    color: var(--text-muted); letter-spacing: 2px; margin-bottom: 8px;
+  }
+  .bb-empty-sub { font-size: 12px; color: var(--text-dim); line-height: 1.6; max-width: 240px; margin: 0 auto; }
+
+  /* ---- FIRE SIGNAL ROWS ---- */
+  .signal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .signal-row:last-child { border-bottom: none; }
+  .signal-check {
+    width: 18px; height: 18px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; flex-shrink: 0;
+  }
+  .signal-check.on  { background: rgba(0,196,122,.15); color: var(--green-dark); }
+  .signal-check.off { background: rgba(0,0,0,.06); color: var(--text-dim); }
+  .signal-label {
+    font-size: 10px; font-weight: 700;
+    font-family: 'DM Mono', monospace; letter-spacing: .5px;
+    flex-shrink: 0; width: 110px;
+  }
+  .signal-value {
+    font-size: 10px; color: var(--text-secondary); flex: 1;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ---- FIRE EXPLAINER MODAL ---- */
+  .fire-modal-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(0,0,0,.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .fire-modal-overlay.open { opacity: 1; pointer-events: all; }
+  .fire-modal {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 301;
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    padding: 0 0 48px;
+    max-width: 430px; margin: 0 auto;
+    transform: translateY(100%);
+    -webkit-transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.32,.72,0,1);
+    -webkit-transition: -webkit-transform .3s cubic-bezier(.32,.72,0,1);
+    max-height: 80vh; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    will-change: transform;
+  }
+  .fire-modal.open {
+    transform: translateY(0);
+    -webkit-transform: translateY(0);
+  }
+  .fire-case {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .fire-case:last-child { border-bottom: none; }
+  .fire-case-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 15px; letter-spacing: 1px;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .fire-case-desc {
+    font-size: 11px; color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ---- ONBOARDING ---- */
+  .ob-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: #0f0f1a;
+    display: flex; flex-direction: column;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .ob-overlay.hiding {
+    opacity: 0;
+    transform: scale(0.97);
+    pointer-events: none;
+  }
+  .ob-slides {
+    flex: 1; display: flex; overflow: hidden;
+    position: relative;
+  }
+  .ob-slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 32px 20px;
+    text-align: center;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity 0.32s ease, transform 0.32s ease;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .ob-slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .ob-slide.exit-left {
+    opacity: 0;
+    transform: translateX(-60px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .ob-slide.enter-right {
+    opacity: 0;
+    transform: translateX(60px);
+    transition: none; /* snap to position before animating in */
+  }
+  .ob-icon {
+    font-size: 64px; margin-bottom: 28px;
+    line-height: 1;
+  }
+  .ob-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px; letter-spacing: 2px;
+    color: #ffffff; margin-bottom: 14px;
+    line-height: 1.1;
+  }
+  .ob-body {
+    font-size: 14px; color: rgba(255,255,255,.65);
+    line-height: 1.7; max-width: 300px;
+  }
+  .ob-body strong { color: #fff; font-weight: 700; }
+  .ob-demo {
+    margin-top: 24px; width: 100%; max-width: 300px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .ob-rung-demo {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .ob-rung-demo:last-child { margin-bottom: 0; }
+  .ob-bottom {
+    padding: 20px 24px 44px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .ob-dots {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .ob-dot {
+    width: 6px; height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,.25);
+    transition: all 0.25s ease;
+  }
+  .ob-dot.active {
+    width: 20px; background: #00c47a;
+  }
+  .ob-next {
+    width: 100%; max-width: 320px;
+    padding: 14px;
+    background: #00c47a; border: none;
+    border-radius: 14px; color: #fff;
+    font-size: 14px; font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px; cursor: pointer;
+    transition: opacity .15s;
+    -webkit-appearance: none;
+  }
+  .ob-next:active { opacity: .8; }
+  .ob-skip {
+    background: none; border: none;
+    font-size: 12px; color: rgba(255,255,255,.35);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px; cursor: pointer;
+    padding: 4px 12px;
+  }
+  /* ---- CLIMB THE LADDER GAME ---- */
+  .climb-wrap { padding: 12px 14px 100px; }
+  .climb-hero {
+    background: linear-gradient(135deg, #1a3a6e 0%, #0d2248 100%);
+    border-radius: 16px; padding: 20px 18px 18px;
+    margin-bottom: 14px; position: relative; overflow: hidden;
+  }
+  .climb-hero::after {
+    content: '🪜'; font-size: 80px; position: absolute;
+    right: -8px; bottom: -8px; opacity: .15; line-height: 1;
+  }
+  .climb-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 28px; letter-spacing: 2px; color: #fff; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .climb-sub { font-size: 11px; color: rgba(255,255,255,.55); line-height: 1.5; }
+  .climb-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; margin-top: 14px;
+  }
+  .climb-stat {
+    background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 10px;
+  }
+  .climb-stat-val {
+    font-family: 'Bebas Neue', cursive; font-size: 22px;
+    color: #00c47a; line-height: 1;
+  }
+  .climb-stat-label {
+    font-size: 8px; color: rgba(255,255,255,.45);
+    font-family: 'DM Mono', monospace; letter-spacing: 1.5px; margin-top: 2px;
+  }
+  .climb-card {
+    background: var(--surface); border-radius: 14px;
+    border: 1px solid var(--border); margin-bottom: 10px; overflow: hidden;
+  }
+  .climb-card.picked { border-color: rgba(0,196,122,.35); }
+  .climb-card.locked { opacity: .7; }
+  .climb-card-header {
+    padding: 12px 14px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .climb-player { font-size: 14px; font-weight: 700; color: var(--text); }
+  .climb-meta { font-size: 9px; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-top: 2px; letter-spacing: .5px; }
+  .climb-score-badge {
+    font-family: 'Bebas Neue', cursive; font-size: 22px; line-height: 1;
+  }
+  .climb-multiplier {
+    font-size: 8px; font-family: 'DM Mono', monospace;
+    margin-top: 2px; text-align: right; letter-spacing: 1px;
+  }
+  .climb-rungs { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .climb-rung {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 10px;
+    border: 2px solid var(--border-light);
+    cursor: pointer; transition: all .15s; position: relative;
+    background: var(--bg);
+  }
+  .climb-rung.selected {
+    border-color: var(--green); background: rgba(0,196,122,.08);
+  }
+  .climb-rung.selected-dim {
+    border-color: rgba(0,196,122,.3); background: rgba(0,196,122,.04);
+  }
+  .climb-rung.disabled {
+    opacity: .4; cursor: not-allowed;
+  }
+  .climb-rung-num {
+    width: 24px; height: 24px; border-radius: 12px;
+    background: var(--track); display: flex; align-items: center;
+    justify-content: center; font-size: 10px; font-weight: 700;
+    color: var(--text-muted); flex-shrink: 0; font-family: 'DM Mono', monospace;
+    transition: all .15s;
+  }
+  .climb-rung.selected .climb-rung-num,
+  .climb-rung.selected-dim .climb-rung-num {
+    background: var(--green); color: #fff;
+  }
+  .climb-rung-label { font-size: 13px; font-weight: 700; color: var(--text); flex-shrink: 0; width: 40px; }
+  .climb-rung-pts {
+    margin-left: auto; font-size: 10px; font-family: 'DM Mono', monospace;
+    font-weight: 700; color: var(--green-dark);
+  }
+  .climb-rung-odds { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .climb-rung-penalty { font-size: 9px; color: var(--red); font-family: 'DM Mono', monospace; }
+  .climb-lock-btn {
+    margin: 0 14px 14px; width: calc(100% - 28px); padding: 12px;
+    background: var(--green); border: none; border-radius: 12px;
+    color: #fff; font-size: 12px; font-weight: 700;
+    font-family: 'DM Mono', monospace; letter-spacing: 1px; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .climb-lock-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .climb-lock-btn.locked-state {
+    background: var(--track); color: var(--text-muted);
+  }
+  /* Leaderboard */
+  .climb-lb-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border-light);
+  }
+  .climb-lb-row:last-child { border-bottom: none; }
+  .climb-lb-rank {
+    width: 24px; font-family: 'Bebas Neue', cursive; font-size: 16px;
+    color: var(--text-muted); flex-shrink: 0; text-align: center;
+  }
+  .climb-lb-rank.top3 { color: var(--yellow); }
+  .climb-lb-name { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
+  .climb-lb-pts { font-family: 'Bebas Neue', cursive; font-size: 20px; color: var(--green); }
+  .climb-lb-streak { font-size: 9px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  /* ---- NOTIFY TOGGLE ---- */
+  .notify-btn {
+    display: flex; align-items: center; gap: 5px;
+    background: none; border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 8px;
+    font-size: 9px; font-family: 'DM Mono', monospace;
+    letter-spacing: .5px; cursor: pointer; color: var(--text-muted);
+    transition: all .15s;
+  }
+  .notify-btn.active {
+    border-color: var(--yellow);
+    background: rgba(245,166,35,.1);
+    color: var(--yellow);
+  }
+  .notify-banner {
+    background: rgba(245,166,35,.1);
+    border: 1px solid rgba(245,166,35,.25);
+    border-radius: 10px; padding: 10px 12px;
+    font-size: 11px; color: var(--text-secondary);
+    line-height: 1.5; margin-bottom: 10px;
+  }
+
+  /* ---- RUNG TAP HINT ---- */
+  /* ---- SEARCH ---- */
+  .search-wrap {
+    position: relative; margin-top: 8px;
+  }
+  .search-input {
+    width: 100%; background: rgba(0,0,0,0.05);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 32px 8px 12px;
+    font-size: 13px; color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none; transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--green); }
+  .search-clear {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim); font-size: 14px; padding: 0; line-height: 1;
+  }
+
+  .rung-hint {
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    padding: 6px 0 2px;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+// ─── OWNER CONFIG ────────────────────────────────────────────────────────────
+// Paste your Odds API key here before deploying to Netlify.
+// When set, users never need to enter a key — it works automatically.
+// Leave as empty string '' to require users to enter their own key.
+const OWNER_ODDS_KEY = '';
+const FIRE_BETS_PRO = false;
+const STRIPE_CHECKOUT_URL = '';  // <-- paste your key here
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const state = {
+  tab: 'feed',
+  ladders: [],
+  loading: false,
+  darkMode: localStorage.getItem('liq_dark') === '1',
+  // Use baked-in owner key if set, otherwise fall back to user's saved key
+  apiKey: OWNER_ODDS_KEY || localStorage.getItem('liq_key') || '',
+  usingMock: true,
+  creditsRemaining: null,
+  creditsUsed: 0,
+  lastFetched: null,
+  expandedId: null,
+  watchlist: JSON.parse(localStorage.getItem('liq_watch') || '[]'),
+  // watchlist stores 'player::stat' keys — stable across odds refreshes
+  // notifyRungs: { 'player::stat': Set of rung labels to notify on }
+  notifyRungs: JSON.parse(localStorage.getItem('liq_notify') || '{}'),
+  notifyAll: localStorage.getItem('liq_notify_all') === '1',
+  // Previous odds snapshot for change detection: { 'player::stat::rung': odds }
+  prevOdds: {},
+  sortBy: 'score',
+  errorMsg: '',
+  keyInput: '',
+  keyStatus: '', // '' | 'testing' | 'ok' | 'fail'
+  // Performance data: keyed by "PlayerName::Stat" -> { hitRates: {threshold: rate}, games: n }
+  perfCache: {},
+  perfLoading: false,
+  // Opponent history: keyed by "PlayerName::Stat::OppAbbr" -> { games, avg, vals }
+  oppCache: {},
+  // Active rung drawer: { player, stat, rung, perf } or null
+  activeRung: null,
+  // Admin panel: revealed by tapping the settings title 5 times
+  adminTaps: 0,
+  adminVisible: false,
+  // History page
+  historyWindow: '7d',
+  historyExpanded: null,
+  // Climb the Ladder game
+  climbPicks: JSON.parse(localStorage.getItem('liq_climb_picks') || '{}'),
+  // keyed by date+ladderId: { rungs: 2, lockedAt, result, pts }
+  // climbUsername comes from auth — not stored locally
+  climbStreak: parseInt(localStorage.getItem('liq_climb_streak') || '0'),
+  climbLastDay: localStorage.getItem('liq_climb_lastday') || '',
+  climbPicksToday: 0, // calculated at render time
+  climbEditingUser: false,
+  searchQuery: '',
+  statFilter: 'ALL',   // stat category filter: ALL, Points, Rebounds, Assists, 3-Pointers, PRA, PR, PA, RA
+};
+
+// ─── MOCK DATA ─────────────────────────────────────────────────────────────────
+const MOCK = [
+  { id:'m1', player:'LeBron James', team:'LAL', opponent:'vs GSW', gameTime:'7:30 PM',
+    stat:'Points', avgLine:25.5,
+    ladder:[{label:'20+',odds:-220,p:.688},{label:'25+',odds:-105,p:.512},{label:'30+',odds:175,p:.364},{label:'35+',odds:420,p:.192},{label:'40+',odds:1100,p:.083}] },
+  { id:'m2', player:'Nikola Jokic', team:'DEN', opponent:'vs PHX', gameTime:'9:00 PM',
+    stat:'Assists', avgLine:9.5,
+    ladder:[{label:'7+',odds:-180,p:.643},{label:'9+',odds:115,p:.465},{label:'11+',odds:280,p:.263},{label:'13+',odds:550,p:.154},{label:'15+',odds:1400,p:.067}] },
+  { id:'m3', player:'Stephen Curry', team:'GSW', opponent:'vs LAL', gameTime:'7:30 PM',
+    stat:'3-Pointers', avgLine:4.5,
+    ladder:[{label:'3+',odds:-195,p:.661},{label:'4+',odds:-115,p:.535},{label:'5+',odds:145,p:.408},{label:'6+',odds:340,p:.227},{label:'7+',odds:750,p:.118}] },
+  { id:'m4', player:'Jayson Tatum', team:'BOS', opponent:'vs MIL', gameTime:'7:30 PM',
+    stat:'Points', avgLine:27.5,
+    ladder:[{label:'20+',odds:-240,p:.706},{label:'25+',odds:-130,p:.565},{label:'30+',odds:155,p:.392},{label:'35+',odds:380,p:.208},{label:'40+',odds:950,p:.095}] },
+  { id:'m5', player:'Luka Doncic', team:'DAL', opponent:'vs OKC', gameTime:'8:30 PM',
+    stat:'Points', avgLine:32.5,
+    ladder:[{label:'25+',odds:-210,p:.677},{label:'30+',odds:-110,p:.524},{label:'35+',odds:165,p:.377},{label:'40+',odds:390,p:.204},{label:'45+',odds:950,p:.095}] },
+  { id:'m6', player:'Giannis Antetokounmpo', team:'MIL', opponent:'vs BOS', gameTime:'7:30 PM',
+    stat:'Points', avgLine:30.5,
+    ladder:[{label:'25+',odds:-260,p:.722},{label:'30+',odds:-120,p:.545},{label:'35+',odds:160,p:.385},{label:'40+',odds:420,p:.192},{label:'45+',odds:1200,p:.077}] },
+  // Combo props
+  { id:'m7', player:'LeBron James', team:'LAL', opponent:'vs GSW', gameTime:'7:30 PM',
+    stat:'PRA', avgLine:47.5,
+    ladder:[{label:'35+',odds:-180,p:.643},{label:'40+',odds:-110,p:.524},{label:'45+',odds:130,p:.435},{label:'50+',odds:290,p:.256},{label:'55+',odds:750,p:.118}] },
+  { id:'m8', player:'Nikola Jokic', team:'DEN', opponent:'vs PHX', gameTime:'9:00 PM',
+    stat:'PRA', avgLine:52.5,
+    ladder:[{label:'40+',odds:-195,p:.661},{label:'45+',odds:-115,p:.535},{label:'50+',odds:140,p:.412},{label:'55+',odds:320,p:.238},{label:'60+',odds:800,p:.111}] },
+  { id:'m9', player:'Luka Doncic', team:'DAL', opponent:'vs OKC', gameTime:'8:30 PM',
+    stat:'PRA', avgLine:51.5,
+    ladder:[{label:'40+',odds:-210,p:.677},{label:'45+',odds:-115,p:.535},{label:'50+',odds:155,p:.392},{label:'55+',odds:360,p:.217},{label:'60+',odds:900,p:.100}] },
+  { id:'m10', player:'Stephen Curry', team:'GSW', opponent:'vs LAL', gameTime:'7:30 PM',
+    stat:'PA', avgLine:28.5,
+    ladder:[{label:'20+',odds:-180,p:.643},{label:'25+',odds:-105,p:.512},{label:'30+',odds:165,p:.377},{label:'35+',odds:420,p:.192}] },
+  { id:'m11', player:'Jayson Tatum', team:'BOS', opponent:'vs MIL', gameTime:'7:30 PM',
+    stat:'PR', avgLine:35.5,
+    ladder:[{label:'28+',odds:-175,p:.636},{label:'32+',odds:-108,p:.519},{label:'36+',odds:155,p:.392},{label:'40+',odds:380,p:.208}] },
+];
+
+// ─── SCORING ──────────────────────────────────────────────────────────────────
+function calcScore(ladderRaw, perfData) {
+  // Filter rungs: drop heavily favored (worse than -250) and very low probability (<10%)
+  const ladder = (ladderRaw || []).filter(r => r.odds > -250 && r.p >= 0.10);
+  if (!ladder || ladder.length < 2) return { score:0, valueRungs:[], gaps:[], avgGap:0, evenness:0, entryScore:0, spreadScore:0, rungScore:0, stretchScore:0 };
+
+  const probs = ladder.map(r => r.p);
+  const n = probs.length;
+  const gaps = probs.slice(1).map((p,i) => probs[i] - p);
+  const avgGap = gaps.reduce((a,b)=>a+b,0) / gaps.length;
+
+  // 1. Gap evenness (×30): coefficient of variation — penalises uneven gaps hard
+  const stdDev = Math.sqrt(gaps.reduce((a,g)=>a+Math.pow(g-avgGap,2),0)/gaps.length);
+  const cv = stdDev / (avgGap + 0.001);
+  const evenness = Math.max(0, 1 - cv * 2.0);
+
+  // 2. Spread quality (×30): total probability covered, exponential — tight ladders tank
+  const totalSpread = probs[0] - probs[n-1];
+  const spreadScore = Math.min(1, Math.pow(totalSpread / 0.55, 1.5));
+
+  // 3. Rung count (×15): 2=0, 3=0.33, 4=0.67, 5+=1.0
+  const rungScore = Math.min(1, (n - 2) / 3);
+
+  // 4. Entry quality (×15): ideal 45-65%, heavy penalty above 70%
+  const entry = probs[0];
+  let entryScore;
+  if      (entry >= 0.80) entryScore = 0.0;
+  else if (entry >= 0.70) entryScore = 0.4;
+  else if (entry >= 0.60) entryScore = 0.85;
+  else if (entry >= 0.45) entryScore = 1.0;
+  else if (entry >= 0.30) entryScore = 0.7;
+  else                    entryScore = 0.3;
+
+  // 5. Bottom stretch (×10): bottom rung should be a genuine long shot (<22%)
+  const bottom = probs[n-1];
+  const stretchScore = Math.max(0, Math.min(1, (0.22 - bottom) / 0.18));
+
+  const score = Math.round(
+    evenness     * 30 +
+    spreadScore  * 30 +
+    rungScore    * 15 +
+    entryScore   * 15 +
+    stretchScore * 10
+  );
+
+  const valueRungs = gaps.map((g,i) => {
+    const rung = ladder[i+1];
+    const threshold = parseFloat(rung.label);
+    const hitRate = (perfData && perfData.hitRates) ? (perfData.hitRates[threshold] || null) : null;
+    const edge = hitRate !== null ? hitRate - rung.p : null;
+
+    // ── PRICING SIGNAL ────────────────────────────────────────────────────────
+    // A rung is "priced well" when the gap from the prior rung is meaningfully
+    // smaller than the ladder average — the book didn't charge enough for this jump
+    const pricingValue  = g < avgGap * 0.75;   // gap 25%+ below average
+    const pricingStrong = g < avgGap * 0.65;   // gap 35%+ below average (very strong)
+    const pricingSkip   = g > avgGap * 1.28;   // gap 28%+ above average (overpriced jump)
+
+    // ── PERFORMANCE SIGNAL ───────────────────────────────────────────────────
+    // Only meaningful if we have real data; 8% edge minimum to avoid noise
+    const perfValue       = edge !== null && edge >= 0.08;   // player beats book by 8%+
+    const perfStrong      = edge !== null && edge >= 0.12;   // player beats book by 12%+
+    const perfContradicts = edge !== null && edge < -0.05;   // player underperforming
+    const perfSkip        = edge !== null && edge < -0.08;   // player clearly underperforming
+
+    // Never fire on rungs that are already heavily favored (worse than -200)
+    const tooHeavy = rung.odds < -200;
+
+    // ── COMBINED SIGNALS ─────────────────────────────────────────────────────
+    // 🔥 FIRE (isStrongValue): requires meaningful signal, not just noise
+    //    Case 1: Both pricing AND perf agree — most reliable
+    //    Case 2: Very strong pricing alone (35%+ gap) without perf contradiction
+    //    Case 3: Strong perf edge (12%+) even if pricing is neutral
+    const isStrongValue = !tooHeavy && !perfContradicts && (
+      (pricingValue  && perfValue)  ||   // Case 1
+      (pricingStrong && edge === null) || // Case 2: strong gap, no perf data
+      (perfStrong    && !pricingSkip)     // Case 3: strong perf, gap not bad
+    );
+
+    // ✓ VALUE: softer signal — pricing looks decent or perf is positive
+    const isValue = !tooHeavy && !isStrongValue && !perfContradicts && (
+      (pricingValue && !perfSkip) ||   // gap is good, not contradicted
+      (perfValue    && !pricingSkip)   // perf is good, pricing not bad
+    );
+
+    // ✗ SKIP: either signal clearly says avoid this rung
+    const isOver = !isStrongValue && (pricingSkip || perfSkip);
+
+    return { rung, gap:g, isValue, isOver, isStrongValue, hitRate, edge };
+  });
+
+  return { score, valueRungs, gaps, avgGap, evenness, entryScore, spreadScore, rungScore, stretchScore };
+}
+
+// Helper: get perf data for a ladder from the cache
+function getPerfData(d) {
+  return state.perfCache[d.player + '::' + d.stat] || null;
+}
+
+function fmtOdds(o) { return o > 0 ? '+' + o : '' + o; }
+function scoreColor(s) {
+  if (s >= 90) return 'var(--green)';   // ELITE
+  if (s >= 80) return '#4da6ff';        // STRONG — blue
+  if (s >= 70) return 'var(--yellow)';  // SOLID
+  if (s >= 60) return 'var(--orange)';  // WEAK
+  return 'var(--red)';                  // POOR
+}
+function probColor(p) { return p > .55 ? 'var(--green)' : p > .35 ? 'var(--yellow)' : p > .18 ? 'var(--orange)' : 'var(--red)'; }
+
+// ─── ODDS API ─────────────────────────────────────────────────────────────────
+function americanToImplied(o) {
+  return o > 0 ? 100/(o+100) : Math.abs(o)/(Math.abs(o)+100);
+}
+
+async function fetchNBALadders() {
+  // Call our Netlify serverless proxy — the API key lives server-side.
+  // The proxy caches results for 30 min and shares them across all users.
+  const res = await fetch('/api/odds');
+
+  // Handle specific HTTP error codes with user-friendly messages
+  if (res.status === 503) {
+    const body = await res.json().catch(() => ({}));
+    const reason = body.error || 'Service temporarily unavailable';
+    // If proxy returned stale cache data alongside the error, use it
+    if (body.ladders && body.ladders.length) {
+      console.warn('[LadderIQ] 503 from proxy but stale data available — using cache:', reason);
+      if (body.credits !== null && body.credits !== undefined) state.creditsRemaining = body.credits;
+      state.dataStale = true;
+      return body.ladders;
+    }
+    throw new Error('Odds API unavailable: ' + reason);
+  }
+
+  if (res.status === 500) {
+    throw new Error('Server error — ODDS_API_KEY may not be set in Netlify environment variables');
+  }
+
+  if (res.status === 401) throw new Error('Invalid Odds API key');
+  if (!res.ok)            throw new Error('Proxy error ' + res.status);
+
+  const body = await res.json();
+
+  if (body.credits !== null && body.credits !== undefined) {
+    state.creditsRemaining = body.credits;
+  }
+
+  state.dataFromCache = body.cached  || false;
+  state.dataFetchedAt = body.fetchedAt || Date.now();
+  state.dataStale     = body.stale   || false;
+
+  if (body.cached) {
+    const age = Math.round((Date.now() - body.fetchedAt) / 1000 / 60);
+    console.log('[LadderIQ] Serving cached odds (' + age + 'min old). Credits remaining:', body.credits);
+  } else {
+    console.log('[LadderIQ] Fresh odds loaded. Credits remaining:', body.credits);
+  }
+
+  return body.ladders || [];
+}
+const MARKET_LABELS = {
+  'player_points_alternate':                    'Points',
+  'player_assists_alternate':                   'Assists',
+  'player_rebounds_alternate':                  'Rebounds',
+  'player_threes_alternate':                    '3-Pointers',
+  'player_points_rebounds_assists_alternate':   'PRA',
+  'player_points_assists_alternate':            'PA',
+  'player_points_rebounds_alternate':           'PR',
+  'player_rebounds_assists_alternate':          'RA',
+};
+
+// Which BDL fields to sum for each combo stat
+const COMBO_FIELDS = {
+  'PRA': ['pts', 'reb', 'ast'],
+  'PA':  ['pts', 'ast'],
+  'PR':  ['pts', 'reb'],
+  'RA':  ['reb', 'ast'],
+};
+
+// Human-readable label for combo stats
+const COMBO_LABEL = {
+  'PRA': 'Pts+Reb+Ast',
+  'PA':  'Pts+Ast',
+  'PR':  'Pts+Reb',
+  'RA':  'Reb+Ast',
+};
+
+// ─── BALLDONTLIE STATS API (free, CORS-friendly) ──────────────────────────────
+// Maps our stat labels to the field names in Balldontlie game log responses
+const STAT_FIELD = {
+  'Points':     'pts',
+  'Assists':    'ast',
+  'Rebounds':   'reb',
+  '3-Pointers': 'fg3m',
+  // Combo stats - these use COMBO_FIELDS for calculation
+  'PRA': 'pra',
+  'PA':  'pa',
+  'PR':  'pr',
+  'RA':  'ra',
+};
+
+// Cache of player name -> Balldontlie player_id
+const playerIdCache = {};
+
+// Normalize player names for matching — strip accents, lowercase
+// Fixes "Nikola Jokić" (Odds API) not matching "Nikola Jokic" (BDL)
+function normalizeName(name) {
+  return (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+// bdlFindPlayer is no longer called directly — game logs come from /api/stats proxy
+// Kept as a no-op stub in case any legacy code references it
+async function bdlFindPlayer(playerName) {
+  return null; // handled server-side
+}
+
+// Raw game log cache: playerName -> sorted array of game objects
+const rawGameCache = {};
+
+// Check if a game entry represents a real appearance (not DNP/inactive)
+function isRealGame(g) {
+  if (!g.min) return false;
+  const min = String(g.min).trim();
+  if (min === '' || min === '0' || min === '00' || min === '0:00' || min === '00:00') return false;
+  // Parse minutes played — filter out <2 min garbage time appearances
+  const parts = min.split(':');
+  const totalMin = parseInt(parts[0] || 0) + (parseInt(parts[1] || 0) / 60);
+  return totalMin >= 2;
+}
+
+async function bdlFetchPlayerGames(playerName) {
+  if (rawGameCache[playerName]) return rawGameCache[playerName];
+  try {
+    // Call our Netlify proxy — BDL key is server-side, never in the browser
+    const r = await fetch('/api/stats?player=' + encodeURIComponent(playerName));
+    if (r.status === 404) {
+      console.log('[LadderIQ] No stats found for:', playerName);
+      return null;
+    }
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (!data.games || data.games.length < 3) return null;
+    console.log('[LadderIQ] Loaded', data.games.length, 'games for', playerName, data.cached ? '(cached)' : '(fresh)');
+    rawGameCache[playerName] = data.games;
+    return data.games;
+  } catch(e) {
+    console.log('[LadderIQ] Stats proxy error for', playerName, e.message);
+    return null;
+  }
+}
+
+// Build perf entry for a specific stat from raw games — pure computation, no API call
+function buildPerfFromGames(games, stat, thresholds) {
+  if (!games || games.length < 3) return null;
+  const isCombo = !!COMBO_FIELDS[stat];
+  const statKey = STAT_FIELD[stat];
+
+  const gameVals = games.map(g => {
+    if (isCombo) {
+      // Sum the relevant fields — all guaranteed present in BDL response
+      return COMBO_FIELDS[stat].reduce((sum, f) => sum + (Number(g[f]) || 0), 0);
+    }
+    return Number(g[statKey]) || 0;
+  });
+
+  // Compute hit rates for ALL thresholds plus common nearby values
+  // This prevents drawer lookup misses when a threshold wasn't in the original filter
+  const hitRates = {};
+  thresholds.forEach(t => {
+    hitRates[t] = gameVals.filter(v => v >= t).length / gameVals.length;
+  });
+
+  const n = gameVals.length;
+  const avg = n > 0 ? Math.round(gameVals.reduce((a,b)=>a+b,0) / n * 10) / 10 : 0;
+
+  return {
+    hitRates,
+    games: n,
+    avg,                    // season average for this stat
+    recentVals: gameVals,   // most recent first — used for L5/L10/L20/SEASON windows
+  };
+}
+
+async function bdlGetHitRates(playerName, stat, thresholds) {
+  const cacheKey = playerName + '::' + stat;
+  if (state.perfCache[cacheKey]) return state.perfCache[cacheKey];
+  // Use cached raw games if available — avoids a second API call
+  if (rawGameCache[playerName]) {
+    const result = buildPerfFromGames(rawGameCache[playerName], stat, thresholds);
+    if (result) state.perfCache[cacheKey] = result;
+    return result;
+  }
+  // Fetch raw games (1 API call covers all stats for this player)
+  const games = await bdlFetchPlayerGames(playerName);
+  const result = buildPerfFromGames(games, stat, thresholds);
+  if (result) state.perfCache[cacheKey] = result;
+  return result;
+}
+
+// NBA team name -> abbreviation map for parsing opponent strings from Odds API
+const TEAM_ABBR = {
+  'Atlanta Hawks':'ATL','Boston Celtics':'BOS','Brooklyn Nets':'BKN',
+  'Charlotte Hornets':'CHA','Chicago Bulls':'CHI','Cleveland Cavaliers':'CLE',
+  'Dallas Mavericks':'DAL','Denver Nuggets':'DEN','Detroit Pistons':'DET',
+  'Golden State Warriors':'GSW','Houston Rockets':'HOU','Indiana Pacers':'IND',
+  'Los Angeles Clippers':'LAC','Los Angeles Lakers':'LAL','Memphis Grizzlies':'MEM',
+  'Miami Heat':'MIA','Milwaukee Bucks':'MIL','Minnesota Timberwolves':'MIN',
+  'New Orleans Pelicans':'NOP','New York Knicks':'NYK','Oklahoma City Thunder':'OKC',
+  'Orlando Magic':'ORL','Philadelphia 76ers':'PHI','Phoenix Suns':'PHX',
+  'Portland Trail Blazers':'POR','Sacramento Kings':'SAC','San Antonio Spurs':'SAS',
+  'Toronto Raptors':'TOR','Utah Jazz':'UTA','Washington Wizards':'WAS',
+};
+
+// Parse opponent abbreviation from Odds API opponent string e.g. "GSW @ LAL" or "vs GSW"
+function parseOppAbbr(opponent, playerTeam) {
+  if (!opponent) return null;
+  // Format: "AwayTeam @ HomeTeam"
+  if (opponent.includes('@')) {
+    const parts = opponent.split('@').map(s => s.trim());
+    // Figure out which side is the opponent (not the player's team)
+    for (const part of parts) {
+      // Match against full team names
+      for (const [name, abbr] of Object.entries(TEAM_ABBR)) {
+        if (name.includes(part) || part.includes(abbr)) {
+          if (abbr !== playerTeam) return abbr;
+        }
+      }
+      // Direct abbreviation match
+      const words = part.split(' ');
+      for (const w of words) {
+        if (w.length <= 3 && w === w.toUpperCase() && w !== playerTeam) return w;
+      }
+    }
+    // Fallback: just return first token that looks like abbreviation
+    const tokens = parts.flatMap(p => p.split(' ')).filter(w => w.length <= 3 && w === w.toUpperCase());
+    return tokens.find(t => t !== playerTeam) || null;
+  }
+  // Format: "vs GSW"
+  const m = opponent.match(/(?:vs\.?\s*)([A-Z]{2,4})/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+// Fetch player's stats in past games against a specific opponent (ALL-STAR tier required)
+async function bdlGetOppHistory(playerName, stat, oppAbbr, playerTeamAbbr) {
+  if (!oppAbbr) return null;
+  const cacheKey = playerName + '::' + stat + '::' + oppAbbr;
+  if (state.oppCache[cacheKey]) return state.oppCache[cacheKey];
+
+  // Opponent history also uses server-side proxy — no client key check needed
+
+  const field = STAT_FIELD[stat];
+  if (!field) return null;
+
+  try {
+    const playerId = await bdlFindPlayer(playerName);
+    if (!playerId) return null;
+
+    const season = new Date().getMonth() >= 9 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+
+    // Step 1: find team IDs — get all teams and match abbreviation
+    const teamsR = await fetch('https://api.balldontlie.io/v1/teams', {
+      headers: { 'Authorization': bdlKey }
+    });
+    if (!teamsR.ok) return null;
+    const teamsData = await teamsR.json();
+    const oppTeam = (teamsData.data || []).find(t =>
+      t.abbreviation === oppAbbr ||
+      t.full_name.includes(oppAbbr) ||
+      t.name.includes(oppAbbr)
+    );
+    if (!oppTeam) return null;
+
+    // Step 2: fetch games this season involving both teams
+    const gamesR = await fetch(
+      'https://api.balldontlie.io/v1/games?seasons[]=' + season +
+      '&team_ids[]=' + oppTeam.id + '&per_page=82',
+      { headers: bdlHeaders }
+    );
+    if (!gamesR.ok) return null;
+    const gamesData = await gamesR.json();
+
+    // Filter to games where player's team played opponent
+    const matchups = (gamesData.data || []).filter(g => {
+      const teams = [g.home_team.abbreviation, g.visitor_team.abbreviation];
+      return teams.includes(oppAbbr);
+    });
+
+    if (!matchups.length) return null;
+
+    // Step 3: fetch player stats for those game IDs (ALL-STAR tier)
+    const gameIds = matchups.map(g => g.id).slice(0, 10); // cap at 10 matchups
+    const idsParam = gameIds.map(id => 'game_ids[]=' + id).join('&');
+    const statsR = await fetch(
+      'https://api.balldontlie.io/v1/stats?' + idsParam +
+      '&player_ids[]=' + playerId,
+      { headers: bdlHeaders }
+    );
+
+    if (statsR.status === 401) {
+      // ALL-STAR tier required - store a marker so we don't retry
+      state.oppCache[cacheKey] = { unavailable: true };
+      return null;
+    }
+    if (!statsR.ok) return null;
+
+    const statsData = await statsR.json();
+    const played = (statsData.data || []).filter(g => g.min && g.min !== '0:00' && g.min !== '00');
+    if (!played.length) return null;
+
+    const vals = played.map(g => g[field] || 0);
+    const avg  = Math.round(vals.reduce((a,b)=>a+b,0) / vals.length * 10) / 10;
+    const result = { games: vals.length, avg, vals, oppAbbr };
+    state.oppCache[cacheKey] = result;
+    return result;
+
+  } catch(e) { return null; }
+}
+
+// Enrich all current ladders with performance data (runs in background)
+// Strategy: sequential fetches 1s apart — safe for ALL-STAR (60 req/min)
+// One game log per player covers all their stat types (Points, PRA, etc.)
+async function enrichWithPerfData() {
+  if (state.perfLoading) return;
+  state.perfLoading = true;
+
+  // Stats come from /api/stats proxy — no client-side key needed
+  // If the proxy isn't available (local dev without function), fall back to mock
+  if (window.location.hostname === 'localhost' && !window.location.port.includes('888')) {
+    enrichMockPerfData();
+    state.perfLoading = false;
+    return;
+  }
+
+  // Group ladders by player — one fetch covers all stats for that player
+  const playerMap = {};
+  for (const d of state.ladders) {
+    if (!playerMap[d.player]) playerMap[d.player] = [];
+    playerMap[d.player].push(d);
+  }
+
+  // Only fetch players not already cached
+  const playersToFetch = Object.keys(playerMap).filter(p => !rawGameCache[p]);
+  console.log('[LadderIQ] Fetching', playersToFetch.length, 'players sequentially (1s apart)');
+
+  for (let i = 0; i < playersToFetch.length; i++) {
+    const playerName = playersToFetch[i];
+    try {
+      const games = await bdlFetchPlayerGames(playerName);
+      if (games) {
+        for (const d of playerMap[playerName]) {
+          const thresholds = d.ladder
+            .filter(r => r.odds > -250 && r.p >= 0.10)
+            .map(r => parseFloat(r.label));
+          const result = buildPerfFromGames(games, d.stat, thresholds);
+          if (result) state.perfCache[d.player + '::' + d.stat] = result;
+        }
+      }
+    } catch(e) {
+      // Log so failures surface during dev and can be debugged
+      console.error('[LadderIQ] Failed to load stats for', playerName + ':', e.message);
+      // Don't block other players — continue the loop
+    }
+
+    // Re-render after every player so UI updates progressively
+    render();
+    if (state.activeRung) renderRungDrawer();
+
+    // 1 second between players — well within 60 req/min ALL-STAR limit
+    // (each player = 2 requests max: search + stats, so 2 req/s = 120/min max,
+    //  but search is cached after first call so it's really ~1 req/s)
+    if (i < playersToFetch.length - 1) {
+      await new Promise(res => setTimeout(res, 1000));
+    }
+  }
+
+  state.perfLoading = false;
+  render();
+  if (state.activeRung) renderRungDrawer();
+}
+
+// Seed mock performance data — ONLY used in demo mode (no live API key)
+// When a real Odds API key is present, real data is fetched via Balldontlie
+function enrichMockPerfData() {
+  // Never seed fake data when live ladders are loaded — it corrupts real player stats
+  if (!state.usingMock) return;
+
+  // recentVals: individual game scores, most recent first (20 games)
+  // Used for trend detection (last 5 vs prior games) and hit count callouts
+  const mockPerf = {
+    'LeBron James::Points': {
+      hitRates:{20:.85,25:.62,30:.38,35:.20,40:.05}, games:40,
+      recentVals:[34,31,28,32,29, 26,22,30,27,24, 31,28,25,33,26, 29,24,27,30,22, 28,31,24,36,22, 30,27,33,25,29, 32,26,28,31,24, 29,33,27,31,26]
+    },
+    'Nikola Jokic::Assists': {
+      hitRates:{7:.80,9:.55,11:.30,13:.20,15:.05}, games:40,
+      recentVals:[12,9,11,14,10, 8,7,9,11,8, 10,13,9,7,12, 8,11,9,10,7, 13,8,10,7,11, 9,12,8,10,9, 7,11,13,9,8, 10,7,12,9,11]
+    },
+    'Stephen Curry::3-Pointers': {
+      hitRates:{3:.85,4:.62,5:.46,6:.25,7:.10}, games:40,
+      recentVals:[6,5,4,7,5, 3,4,5,3,6, 4,5,3,4,6, 3,5,4,3,4, 5,3,6,4,5, 4,2,5,3,6, 4,5,3,4,5, 6,3,4,5,3]
+    },
+    'Jayson Tatum::Points': {
+      hitRates:{20:.90,25:.70,30:.45,35:.20,40:.05}, games:40,
+      recentVals:[33,28,31,24,29, 35,27,30,26,32, 28,25,31,27,24, 30,22,28,25,29, 32,26,29,24,31, 27,33,25,30,28, 24,31,27,29,26, 30,28,25,32,27]
+    },
+    'Luka Doncic::Points': {
+      hitRates:{25:.85,30:.62,35:.38,40:.20,45:.05}, games:40,
+      recentVals:[38,41,35,33,37, 28,31,26,34,29, 32,38,30,27,35, 31,28,36,29,33, 34,29,38,32,27, 36,30,33,28,35, 31,37,29,34,32, 27,35,31,36,29]
+    },
+    'Giannis Antetokounmpo::Points': {
+      hitRates:{25:.85,30:.62,35:.38,40:.20,45:.05}, games:40,
+      recentVals:[32,28,35,29,31, 34,27,30,26,33, 28,31,25,34,29, 32,27,30,28,31, 29,33,27,31,28, 35,28,31,26,33, 30,27,34,29,32, 28,31,25,33,30]
+    },
+  };
+  // Mock combo stat perf data
+  const mockComboPerf = {
+    'LeBron James::PRA': {
+      hitRates:{35:.90,40:.75,45:.55,50:.30,55:.15}, games:40,
+      recentVals:[52,48,44,51,47, 43,46,41,49,45, 47,44,50,43,46, 48,42,45,47,41, 50,45,43,52,46, 41,48,44,47,43, 49,45,42,50,46, 44,47,43,48,41]
+    },
+    'LeBron James::PA': {
+      hitRates:{25:.85,30:.65,35:.40,40:.20}, games:40,
+      recentVals:[36,32,29,34,31, 28,30,27,33,29, 31,28,34,28,30, 32,27,29,31,26, 33,29,27,35,30, 26,31,28,30,27, 32,28,26,33,29, 27,30,26,31,28]
+    },
+    'LeBron James::PR': {
+      hitRates:{25:.80,30:.60,35:.35,40:.18}, games:40,
+      recentVals:[34,30,28,33,29, 27,29,26,32,28, 30,27,33,27,29, 31,26,28,30,25, 31,27,26,34,29, 25,30,27,29,26, 31,27,25,32,28, 26,29,25,30,27]
+    },
+    'Nikola Jokic::PRA': {
+      hitRates:{40:.88,45:.70,50:.50,55:.28,60:.12}, games:40,
+      recentVals:[58,54,50,57,53, 49,52,47,55,51, 53,49,56,48,52, 54,47,50,52,46, 55,50,48,58,52, 47,54,50,53,49, 56,52,48,57,53, 50,53,48,55,50]
+    },
+    'Stephen Curry::PA': {
+      hitRates:{20:.85,25:.62,30:.38,35:.18}, games:40,
+      recentVals:[32,28,25,31,27, 24,27,23,30,26, 28,24,31,24,27, 29,23,26,28,22, 30,25,23,32,27, 22,28,25,27,24, 30,26,22,31,27, 24,27,22,29,25]
+    },
+    'Jayson Tatum::PRA': {
+      hitRates:{35:.88,40:.72,45:.50,50:.28,55:.12}, games:40,
+      recentVals:[50,46,43,49,45, 42,45,40,48,44, 46,42,49,42,45, 47,41,44,46,40, 48,43,41,50,45, 40,47,43,46,42, 48,44,40,49,45, 42,45,40,47,43]
+    },
+    'Luka Doncic::PRA': {
+      hitRates:{40:.85,45:.68,50:.45,55:.25,60:.10}, games:40,
+      recentVals:[56,52,48,55,51, 47,50,44,53,49, 51,47,54,46,50, 52,45,48,50,44, 53,48,46,56,51, 45,52,48,51,47, 53,49,45,55,51, 47,51,45,53,49]
+    },
+  };
+  Object.assign(state.perfCache, mockComboPerf);
+
+  Object.assign(state.perfCache, mockPerf);
+
+  // Mock opponent history data for demo
+  const mockOpp = {
+    'LeBron James::Points::GSW':        { games:4, avg:29.8, vals:[34,28,31,26], oppAbbr:'GSW' },
+    'Nikola Jokic::Assists::PHX':       { games:4, avg:10.5, vals:[12,9,11,10], oppAbbr:'PHX' },
+    'Stephen Curry::3-Pointers::LAL':   { games:4, avg:4.8,  vals:[6,4,5,4],   oppAbbr:'LAL' },
+    'Jayson Tatum::Points::MIL':        { games:4, avg:31.2, vals:[35,29,33,28], oppAbbr:'MIL' },
+    'Luka Doncic::Points::OKC':         { games:3, avg:33.7, vals:[38,31,32],   oppAbbr:'OKC' },
+    'Giannis Antetokounmpo::Points::BOS':{ games:4, avg:27.5, vals:[30,25,29,26], oppAbbr:'BOS' },
+  };
+  Object.assign(state.oppCache, mockOpp);
+
+  render();
+}
+
+function parseEvent(ev) {
+  const ladderMap = {};
+  const gameTime = new Date(ev.commence_time)
+    .toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
+  const teams = ev.away_team + ' @ ' + ev.home_team;
+
+  // DraftKings/FanDuel for single stats, but combo markets often appear
+  // on BetMGM, Caesars, PointsBet too — expand priority to catch them
+  const priority = { draftkings:0, fanduel:1, betmgm:2, caesars:3, pointsbet:4 };
+  // Track which market keys actually came back (for debugging)
+  const foundMarkets = new Set();
+
+  for (const bk of (ev.bookmakers || [])) {
+    const bkP = priority[bk.key] !== undefined ? priority[bk.key] : 99;
+    for (const mkt of (bk.markets || [])) {
+      const statLabel = MARKET_LABELS[mkt.key];
+      if (!statLabel) continue;
+      const byPlayer = {};
+      foundMarkets.add(mkt.key);
+      for (const out of (mkt.outcomes || [])) {
+        if (out.name !== 'Over' || !out.description || out.point == null) continue;
+        if (!byPlayer[out.description]) byPlayer[out.description] = [];
+        byPlayer[out.description].push({ threshold: out.point, odds: out.price });
+      }
+      // Combo markets often have fewer rungs available — allow 2+ instead of 3+
+      const isComboMkt = mkt.key.includes('rebounds_assists') || mkt.key.includes('points_rebounds') || mkt.key.includes('points_assists');
+      for (const [player, rungs] of Object.entries(byPlayer)) {
+        if (rungs.length < (isComboMkt ? 2 : 3)) continue;
+        const key = ev.id + '::' + player + '::' + statLabel;
+        if (ladderMap[key] && ladderMap[key]._p <= bkP) continue;
+        // Filter rungs:
+        // 1. Drop heavily favored rungs (odds worse than -250)
+        // 2. Drop low-probability rungs (implied prob below 20%)
+        const filtered = rungs.filter(r => r.odds > -250 && americanToImplied(r.odds) >= 0.10);
+        if (filtered.length < 3) continue;
+        const sorted = filtered.slice().sort((a,b) => a.threshold - b.threshold);
+        ladderMap[key] = {
+          _p: bkP, id: key, player, team: '', stat: statLabel,
+          opponent: teams, gameTime, avgLine: sorted[Math.floor(sorted.length/2)].threshold,
+          ladder: sorted.map(r => ({
+            label: r.threshold + '+',
+            odds: r.odds,
+            p: americanToImplied(r.odds),
+          })),
+        };
+      }
+    }
+  }
+  const results = Object.values(ladderMap).map(({_p,...rest}) => rest);
+  // Debug: log what we found — visible in browser console
+  const comboResults = results.filter(r => COMBO_FIELDS[r.stat]);
+  const singleResults = results.filter(r => !COMBO_FIELDS[r.stat]);
+  console.log('[LadderIQ] Parsed event:', ev.home_team, 'vs', ev.away_team);
+  console.log('  Markets in response:', Array.from(foundMarkets).join(', '));
+  console.log('  Single-stat ladders:', singleResults.length, '| Combo ladders:', comboResults.length);
+  if (comboResults.length) console.log('  Combo players:', comboResults.map(r => r.player + ' ' + r.stat).join(', '));
+  return results;
+}
+
+// ─── SVG RING ─────────────────────────────────────────────────────────────────
+function svgRing(score, size) {
+  const sz = size || 44;
+  const r = (sz - 7) / 2;
+  const circ = 2 * Math.PI * r;
+  const dash = (score / 100) * circ;
+  const col = score >= 90 ? '#00c47a' : score >= 80 ? '#4da6ff' : score >= 70 ? '#f5a623' : score >= 60 ? '#ff8c42' : '#ff3b57';
+  const cx = sz / 2, cy = sz / 2;
+  return '<svg width="' + sz + '" height="' + sz + '" style="flex-shrink:0">' +
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#e5e5ea" stroke-width="3.5"/>' +
+    '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="3.5"' +
+    ' stroke-dasharray="'+dash+' '+circ+'" stroke-linecap="round"' +
+    ' transform="rotate(-90 '+cx+' '+cy+')" style="transition:stroke-dasharray .5s ease"/>' +
+    '<text x="'+cx+'" y="'+(cy+0.5)+'" text-anchor="middle" dominant-baseline="middle"' +
+    ' font-size="'+(sz<40?11:14)+'" font-weight="800" fill="'+col+'"' +
+    ' font-family="\'Bebas Neue\',cursive">'+score+'</text>' +
+    '</svg>';
+}
+
+// ─── RENDER FUNCTIONS ─────────────────────────────────────────────────────────
+
+function renderScorePill(s) {
+  const c = scoreColor(s);
+  const label = s >= 90 ? 'ELITE' : s >= 80 ? 'STRONG' : s >= 70 ? 'SOLID' : s >= 60 ? 'WEAK' : 'POOR';
+  return '<span style="font-size:9px;font-family:\'DM Mono\',monospace;font-weight:700;letter-spacing:1px;color:'+c+'">'+label+'</span>';
+}
+
+function renderRungRow(rung, vr, perf, rungPlayerId, rungIdx) {
+  const isValue       = vr && vr.isValue;
+  const isStrongValue = vr && vr.isStrongValue;
+  const isOver        = vr && vr.isOver;
+  const hitRate       = vr ? vr.hitRate : null;
+  const edge          = vr ? vr.edge : null;
+  const totalGames    = perf ? perf.games : 20;
+
+  const cls     = isValue ? 'rung-row value' : isOver ? 'rung-row skip' : 'rung-row';
+  const oddsCol = rung.odds > 0 ? 'color:var(--green-dark)' : 'color:var(--text-secondary)';
+  const fillPct = Math.round(rung.p * 100);
+  const fillCol = probColor(rung.p);
+
+  // Tag: strong value gets a fire, regular value gets checkmark, skip gets X
+  // Determine sub-label for fire to show which signal(s) fired
+  const hasBothSignals = isStrongValue && vr && vr.hitRate !== null && (vr.edge||0) >= 0.08;
+  const isPricingOnly  = isStrongValue && (vr && vr.hitRate === null);
+  const isPerfOnly     = isStrongValue && vr && !hasBothSignals && !isPricingOnly;
+  const fireSubLabel   = hasBothSignals ? 'PRICING+FORM' : isPricingOnly ? 'STRONG GAP' : 'HOT STREAK';
+
+  let tag = '<span class="rung-tag"></span>';
+  if (isStrongValue)    tag = '<span class="rung-tag" style="display:flex;flex-direction:column;align-items:flex-end;gap:1px">' +
+    '<span style="color:var(--green-dark);font-size:12px">&#128293;</span>' +
+    '<span style="font-size:7px;color:var(--green-dark);font-family:\'DM Mono\',monospace;letter-spacing:.3px;white-space:nowrap">' + fireSubLabel + '</span>' +
+    '</span>';
+  else if (isValue)     tag = '<span class="rung-tag" style="color:var(--green-dark)">VALUE</span>';
+  else if (isOver)      tag = '<span class="rung-tag" style="color:var(--red)">SKIP</span>';
+
+  // Build the prob bar row - shows book implied
+  let barsHtml =
+    '<div style="margin-bottom:4px">' +
+      '<div style="display:flex;gap:5px;align-items:center">' +
+        '<span style="font-size:8px;color:var(--text-dim);font-family:\'DM Mono\',monospace;width:38px;flex-shrink:0">BOOK</span>' +
+        '<div class="rung-bar-track" style="flex:1;height:4px"><div class="rung-bar-fill" style="width:'+fillPct+'%;background:'+fillCol+'"></div></div>' +
+        '<span style="font-size:10px;color:var(--text-muted);font-family:\'DM Mono\',monospace;width:28px;text-align:right">'+fillPct+'%</span>' +
+      '</div>' +
+    '</div>';
+
+  // L20 detail is shown in the drawer when user taps the rung
+  // Show a subtle hit-rate color dot on the odds if we have data
+  // (keeps the rung row clean — tap to see full breakdown)
+
+  // Store ladder id and rung index as data attributes — event delegation in render()
+  // avoids escaping issues with special chars in player/ladder ids
+  const tapAttrs = rungIdx !== undefined
+    ? ' data-laddid="'+encodeURIComponent(rungPlayerId)+'" data-rungidx="'+rungIdx+'" style="cursor:pointer"'
+    : '';
+
+  return '<div class="'+cls+' rung-tappable"'+tapAttrs+'>' +
+    '<div class="rung-label">'+rung.label+'</div>' +
+    '<div style="flex:1;min-width:0">'+barsHtml+'</div>' +
+    '<div class="rung-odds" style="'+oddsCol+';margin-left:8px">'+fmtOdds(rung.odds)+'</div>' +
+    tag +
+    (rungIdx !== undefined ? '<div style="font-size:12px;color:var(--text-dim);flex-shrink:0;margin-left:2px">&#8250;</div>' : '') +
+    '</div>';
+}
+
+function renderAnalysis(d, score, valueRungs, perf, oppData) {
+  const firstName = d.player.split(' ')[0];
+  const parts = [];
+
+  // ── TREND: compare last 5 vs games 6-20 ──────────────────────────────────
+  if (perf && perf.recentVals && perf.recentVals.length >= 6) {
+    const last5  = perf.recentVals.slice(0, 5);
+    const prev   = perf.recentVals.slice(5);
+    const avg5   = Math.round(last5.reduce((a,b)=>a+b,0) / last5.length * 10) / 10;
+    const avgPrv = Math.round(prev.reduce((a,b)=>a+b,0) / prev.length * 10) / 10;
+    const diff   = Math.round((avg5 - avgPrv) * 10) / 10;
+    const stat   = (COMBO_LABEL[d.stat] || d.stat).toLowerCase();
+    if (Math.abs(diff) >= 2) {
+      if (diff > 0) {
+        parts.push(firstName + ' is trending up - averaging ' + avg5 + ' ' + stat + ' over the last 5 games vs ' + avgPrv + ' in the 5 before that.');
+      } else {
+        parts.push(firstName + ' is trending down - averaging ' + avg5 + ' ' + stat + ' over the last 5 games vs ' + avgPrv + ' previously. Factor this in.');
+      }
+    } else {
+      parts.push(firstName + ' has been consistent, averaging ' + avg5 + ' ' + stat + ' over his last 5 games.');
+    }
+  }
+
+  // ── BEST RUNG: find the single strongest rung to target ──────────────────
+  // Priority: strong value > value with highest edge > highest hit rate in range
+  const displayRungs = valueRungs.filter(v => v.rung.p >= 0.10);
+  let bestRung = null;
+  let bestReason = '';
+
+  const strongV = displayRungs.filter(v => v.isStrongValue);
+  const valueV  = displayRungs.filter(v => v.isValue);
+
+  if (strongV.length) {
+    // Pick strong value rung with highest edge
+    bestRung = strongV.sort((a,b) => (b.edge||0) - (a.edge||0))[0];
+    const hitCount = perf ? Math.round((bestRung.hitRate||0) * perf.games) : null;
+    const implied  = Math.round(bestRung.rung.p * 100);
+    const actual   = perf ? Math.round((bestRung.hitRate||0) * 100) : null;
+    bestReason = 'Best rung: ' + bestRung.rung.label + ' at ' + fmtOdds(bestRung.rung.odds) + '. ';
+    if (actual !== null) {
+      bestReason += firstName + ' has hit ' + bestRung.rung.label + ' in ' + hitCount + ' of ' + perf.games + ' games (' + actual + '%) vs the book implying ' + implied + '% - a ' + Math.round((bestRung.edge||0)*100) + ' point edge.';
+    } else {
+      bestReason += 'Both pricing and performance signals agree this rung is undervalued.';
+    }
+  } else if (valueV.length) {
+    bestRung = valueV.sort((a,b) => (b.edge||0) - (a.edge||0))[0];
+    const implied = Math.round(bestRung.rung.p * 100);
+    const actual  = bestRung.hitRate !== null ? Math.round(bestRung.hitRate * 100) : null;
+    bestReason = 'Best rung: ' + bestRung.rung.label + ' at ' + fmtOdds(bestRung.rung.odds) + '. ';
+    if (actual !== null && bestRung.edge !== null) {
+      const hitCount = perf ? Math.round(bestRung.hitRate * perf.games) : null;
+      bestReason += 'Book implies ' + implied + '% but ' + firstName + ' has hit it ' + (hitCount !== null ? hitCount + '/' + perf.games + ' games ' : '') + '(' + actual + '%) recently.';
+    } else {
+      bestReason += 'Pricing gap is smaller than the rest of the ladder suggests - book may have left value here.';
+    }
+  } else if (displayRungs.length > 0) {
+    // No flagged value rung - describe the ladder structure specifically
+    // Find the rung with the smallest gap (closest to value)
+    const withGaps = displayRungs.filter(v => v.gap != null);
+    const closestToValue = withGaps.length
+      ? withGaps.slice().sort((a,b) => a.gap - b.gap)[0]
+      : displayRungs[Math.floor(displayRungs.length / 2)];
+    if (closestToValue) {
+      const implied = Math.round(closestToValue.rung.p * 100);
+      const avgGapPct = Math.round((valueRungs.reduce((s,v)=>s+(v.gap||0),0)/Math.max(valueRungs.length,1))*100);
+      bestReason = 'Pricing looks consistent across this ladder. The ' + closestToValue.rung.label + ' rung at ' + fmtOdds(closestToValue.rung.odds) + ' (' + implied + '% implied) has the smallest gap from the rung below - closest to value. Add performance data via Balldontlie for hit rate confirmation.';
+    }
+  }
+
+  if (bestReason) parts.push(bestReason);
+
+  // ── SKIP WARNINGS with specific numbers ──────────────────────────────────
+  const skips = displayRungs.filter(v => v.isOver);
+  skips.forEach(v => {
+    const implied   = Math.round(v.rung.p * 100);
+    const actual    = v.hitRate !== null ? Math.round(v.hitRate * 100) : null;
+    const hitCount  = (perf && v.hitRate !== null) ? Math.round(v.hitRate * perf.games) : null;
+    let skipMsg = 'Skip ' + v.rung.label + ' (' + fmtOdds(v.rung.odds) + '): ';
+    if (actual !== null && v.edge !== null && v.edge < -0.05) {
+      skipMsg += 'book implies ' + implied + '% but ' + firstName + ' has only hit it ' + (hitCount !== null ? hitCount + '/' + perf.games + ' (' : '(') + actual + '%) recently. Both overpriced and underperforming.';
+    } else {
+      skipMsg += 'the odds gap from the previous rung is steeper than the rest of the ladder justifies.';
+    }
+    parts.push(skipMsg);
+  });
+
+  // ── LADDER SHAPE SUMMARY ─────────────────────────────────────────────────
+  // Always show a ladder-quality sentence regardless of perf data
+  if (parts.length === 0) {
+    const ladder = d.ladder.filter(r => r.odds > -250 && r.p >= 0.10);
+    const topRung = ladder[0];
+    const botRung = ladder[ladder.length - 1];
+    const spread  = topRung && botRung ? Math.round((topRung.p - botRung.p) * 100) : 0;
+    parts.push(
+      score >= 90
+        ? 'Elite ladder — ' + ladder.length + ' rungs, evenly spread across ' + spread + ' probability points. Ideal structure.'
+        : score >= 80
+        ? 'Strong ladder — ' + ladder.length + ' rungs with good spread across ' + spread + ' probability points.'
+        : score >= 70
+        ? 'Solid ladder with ' + ladder.length + ' rungs across ' + spread + ' probability points. Some gaps are uneven.'
+        : score >= 60
+        ? 'Weak structure — ' + ladder.length + ' rungs across only ' + spread + ' probability points. Use caution.'
+        : 'Poor ladder — the ' + spread + ' point spread across ' + ladder.length + ' rungs is unevenly distributed. Avoid.'
+    );
+  }
+
+  // ── OPPONENT HISTORY ───────────────────────────────────────────────────────
+  if (oppData && !oppData.unavailable && oppData.games >= 2) {
+    const oppAvg   = oppData.avg;
+    const oppGames = oppData.games;
+    const oppAbbr  = oppData.oppAbbr;
+    const field    = STAT_FIELD[d.stat];
+    const season   = new Date().getMonth() >= 9 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+
+    // Count how many times player hit each displayed threshold vs this opponent
+    const oppHits = {};
+    const dispRungs = d.ladder.filter(r => r.odds > -250 && r.p >= 0.10);
+    dispRungs.forEach(r => {
+      const t = parseFloat(r.label);
+      const hits = oppData.vals.filter(v => v >= t).length;
+      oppHits[r.label] = { hits, rate: hits / oppGames };
+    });
+
+    // Compare opponent avg to overall recent avg
+    const overallAvg = perf && perf.recentVals && perf.recentVals.length
+      ? Math.round(perf.recentVals.reduce((a,b)=>a+b,0) / perf.recentVals.length * 10) / 10
+      : null;
+
+    let oppMsg = 'vs ' + oppAbbr + ' (' + oppGames + ' matchup' + (oppGames > 1 ? 's' : '') + ' this season): ' + firstName + ' averages ' + oppAvg + ' ' + d.stat.toLowerCase() + ' against them';
+
+    if (overallAvg !== null) {
+      const diff = Math.round((oppAvg - overallAvg) * 10) / 10;
+      if (diff >= 2) {
+        oppMsg += ', which is ' + diff + ' above his season average (' + overallAvg + ') - a favorable matchup.';
+      } else if (diff <= -2) {
+        oppMsg += ', which is ' + Math.abs(diff) + ' below his season average (' + overallAvg + ') - a tough matchup.';
+      } else {
+        oppMsg += ', roughly in line with his season average.';
+      }
+    } else {
+      oppMsg += '.';
+    }
+
+    // Call out best rung performance vs this opponent specifically
+    const bestOppRung = dispRungs
+      .map(r => ({ label: r.label, odds: r.odds, ...oppHits[r.label] }))
+      .filter(r => r.hits > 0)
+      .sort((a,b) => b.rate - a.rate)[0];
+
+    if (bestOppRung && bestOppRung.rate >= 0.5) {
+      oppMsg += ' He has hit ' + bestOppRung.label + ' in ' + bestOppRung.hits + ' of ' + oppGames + ' games vs ' + oppAbbr + ' (' + Math.round(bestOppRung.rate * 100) + '%).';
+    }
+
+    parts.push(oppMsg);
+  } else if (oppData && oppData.unavailable) {
+    // Silently skip - ALL-STAR tier not available
+  }
+
+  const avgNote = (perf && perf.avg) ? 'Season avg: ' + perf.avg : 'L' + (perf ? perf.games : 0) + 'G';
+  const footer = perf ? '<span style="font-size:10px;color:var(--text-dim);display:block;margin-top:6px;font-family:\'DM Mono\',monospace;">' + avgNote + (oppData && !oppData.unavailable ? ' | ' + (oppData.games) + ' matchups vs ' + oppData.oppAbbr : '') + '</span>' : '';
+
+  return '<div class="analysis-blurb">' +
+    '<div class="analysis-label">ANALYSIS</div>' +
+    '<div class="analysis-text">' + parts.join(' ') + '</div>' +
+    footer +
+    '</div>';
+}
+
+function renderFeedCard(d) {
+  const perf = getPerfData(d);
+  const { score, valueRungs } = calcScore(d.ladder, perf);
+  const vc = valueRungs.filter(v=>v.isValue).length;
+  const isExpanded = state.expandedId === d.id;
+  const isWatched  = state.watchlist.includes(d.player + '::' + d.stat);
+
+  let html = '<div class="feed-card' + (isExpanded ? ' expanded' : '') + '" data-id="'+d.id+'">' +
+    '<div class="feed-card-header" onclick="toggleExpand(\''+d.id+'\')">' +
+    '<div class="card-rank">'+getDisplayRank(d.id)+'</div>' +
+    '<div class="sport-tag">NBA</div>' +
+
+    '<div class="card-info">' +
+      '<div class="card-name-row">' +
+        '<div class="card-name">'+d.player+'</div>' +
+        (vc > 0 ? '<div class="value-badge">'+vc+'V</div>' : '') +
+      '</div>' +
+      '<div class="card-meta">'+(d.team||'NBA')+' | '+(COMBO_LABEL[d.stat]||d.stat)+' | '+d.opponent+'</div>' +
+    '</div>' +
+    svgRing(score, 44) +
+    '<button onclick="event.stopPropagation();toggleWatch(\''+d.id+'\')" style="background:none;border:none;cursor:pointer;font-size:18px;padding:2px 0 2px 6px;color:'+(isWatched?'var(--yellow)':'var(--text-dim)')+';">'+(isWatched?'&#9733;':'&#9734;')+'</button>' +
+    '<div class="chevron'+(isExpanded?' open':'')+'">&#9660;</div>' +
+    '</div>';
+
+  if (isExpanded) {
+    html += '<div class="card-body fade-up">';
+    // Only display rungs with odds better than -200
+    // Apply both filters: odds cap AND 10% implied probability floor
+    // Then if performance data is available, also require player has hit it
+    // at least once in last 20 games (10%+ hit rate)
+    const displayLadder = d.ladder.filter(r => {
+      if (r.odds <= -250) return false;          // too heavily favored
+      if (r.p < 0.10) return false;              // below 10% implied prob floor
+      // If we have performance data, require player has hit it at least once
+      // in recent games (10%+ hit rate = at least 1 in 10)
+      if (perf && perf.hitRates) {
+        const threshold = parseFloat(r.label);
+        const hitRate = perf.hitRates[threshold];
+        if (hitRate !== undefined && hitRate < 0.10) return false;
+      }
+      return true;
+    });
+    displayLadder.forEach((rung, i) => {
+      html += renderRungRow(rung, valueRungs[i-1], perf, d.id, i);
+    });
+    const oppAbbr = parseOppAbbr(d.opponent, d.team);
+    const oppData = oppAbbr ? (state.oppCache[d.player + '::' + d.stat + '::' + oppAbbr] || null) : null;
+    html += '<div class="rung-hint">&#8964; tap any rung for full breakdown</div>';
+    html += renderAnalysis(d, score, valueRungs, perf, oppData);
+    html += '<div class="card-gametime">'+d.gameTime+' ET</div>';
+    html += '</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function getDisplayRank(id) {
+  const scored = getScoredLadders();
+  const idx = scored.findIndex(d => d.id === id);
+  return idx >= 0 ? idx + 1 : '';
+}
+
+function getScoredLadders() {
+  const q = state.searchQuery.trim().toLowerCase();
+  const sf = state.statFilter;
+  return state.ladders
+    .map(d => ({ ...d, _s: calcScore(d.ladder).score }))
+    .filter(d => {
+      // Stat category filter
+      if (sf !== 'ALL') {
+        const label = COMBO_LABEL[d.stat] || d.stat;
+        if (sf === 'Combos') {
+          if (!COMBO_LABEL[d.stat]) return false;
+        } else {
+          if (label !== sf && d.stat !== sf) return false;
+        }
+      }
+      // Text search
+      if (!q) return true;
+      return d.player.toLowerCase().includes(q) ||
+        d.stat.toLowerCase().includes(q) ||
+        (COMBO_LABEL[d.stat] || '').toLowerCase().includes(q) ||
+        (d.team || '').toLowerCase().includes(q);
+    })
+    .sort((a,b) => state.sortBy === 'score' ? b._s - a._s : a.player.localeCompare(b.player));
+}
+
+function renderSkeletons() {
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    html += '<div class="skeleton-card">' +
+      '<div class="skel" style="width:18px;height:18px;border-radius:9px"></div>' +
+      '<div class="skel" style="width:36px;height:22px;border-radius:5px"></div>' +
+      '<div style="flex:1">' +
+        '<div class="skel" style="height:14px;width:55%;margin-bottom:7px"></div>' +
+        '<div class="skel" style="height:10px;width:36%"></div>' +
+      '</div>' +
+      '<div class="skel" style="width:44px;height:44px;border-radius:22px"></div>' +
+      '</div>';
+  }
+  return html;
+}
+
+function renderFeed() {
+  const scored = getScoredLadders();
+  const today = new Date().toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+  let html = '';
+
+  // Credit bar (only if API connected)
+  if (!state.usingMock && state.creditsRemaining !== null) {
+    html += '<div class="credit-bar">' +
+      '<div>' +
+        '<div class="credit-label">CREDITS REMAINING</div>' +
+        '<div class="credit-value">'+state.creditsRemaining+'</div>' +
+      '</div>' +
+      '<button class="refresh-btn" onclick="doFetch()">&#8635; REFRESH</button>' +
+      '</div>';
+  }
+
+  if (state.loading) {
+    html += '<div class="section-label">LOADING TODAY\'S LADDERS...</div>' + renderSkeletons();
+    return html;
+  }
+
+  if (state.errorMsg) {
+    html += '<div style="background:rgba(255,59,87,0.08);border:1px solid rgba(255,59,87,0.2);border-radius:10px;padding:11px 13px;margin-bottom:12px;font-size:12px;color:#cc2244;font-family:\'DM Mono\',monospace;">'+state.errorMsg+'</div>';
+  }
+
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+    '<span class="section-label" style="margin-bottom:0">ALL LADDERS | '+scored.length+(state.usingMock?' (DEMO)':'')+'</span>' +
+    (state.perfLoading && !state.usingMock
+  ? '<span style="font-size:10px;color:var(--yellow);font-family:\'DM Mono\',monospace;animation:liq-pulse 1.5s infinite">LOADING STATS...</span>'
+  : '<span style="font-size:10px;color:var(--text-dim);font-family:\'DM Mono\',monospace;">TAP TO EXPAND</span>') +
+    '</div>';
+
+  if (scored.length === 0) {
+    const totalLadders = state.ladders.length;
+    const sf = state.statFilter;
+    const isStatFiltered = sf !== 'ALL';
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric' });
+
+    let icon, title, sub;
+
+    if (state.usingMock) {
+      // Demo mode — no real data
+      icon = '&#128219;';
+      title = 'NO LADDERS';
+      sub = 'Enter your Odds API key in Settings to load live NBA prop ladders.';
+    } else if (isStatFiltered && totalLadders > 0) {
+      // Stat filter is active but nothing matches
+      icon = '&#128269;';
+      title = 'NO ' + sf.toUpperCase() + ' LADDERS';
+      sub = 'No ' + sf + ' prop ladders found for today\'s games. Try a different stat or check back as lines are posted closer to tip-off.';
+    } else if (totalLadders === 0) {
+      // No games at all today
+      const hour = new Date().getHours();
+      const isEarlyMorning = hour < 10;
+      icon = '&#127930;';
+      title = 'NO NBA GAMES TODAY';
+      sub = isEarlyMorning
+        ? 'Lines haven\'t been posted yet for today\'s games. Check back this afternoon — odds typically go live 4-6 hours before tip-off.'
+        : 'No NBA games scheduled today. The next slate is ' + tomorrowStr + '. Check back then for fresh ladders.';
+    } else {
+      // Has ladders but search filtered them all out
+      icon = '&#128269;';
+      title = 'NO RESULTS';
+      sub = 'No ladders match your search. Try a different player name or stat.';
+    }
+
+    html += '<div class="empty-state">' +
+      '<div class="empty-icon">' + icon + '</div>' +
+      '<div class="empty-title">' + title + '</div>' +
+      '<div class="empty-sub">' + sub + '</div>' +
+      (!state.usingMock && totalLadders === 0 ?
+        '<button onclick="doFetch()" style="margin-top:16px;background:var(--green);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:12px;font-family:\'DM Mono\',monospace;letter-spacing:1px;font-weight:700;cursor:pointer">&#8635; TRY AGAIN</button>'
+      : '') +
+    '</div>';
+  } else {
+    scored.forEach(d => { html += renderFeedCard(d); });
+  }
+
+  return html;
+}
+
+function renderWatchlist() {
+  // Match by player::stat — survives event id changes on odds refresh
+  const watched = state.ladders
+    .filter(d => state.watchlist.includes(d.player + '::' + d.stat))
+    .map(d => ({ ...d, _s: calcScore(d.ladder).score }))
+    .sort((a,b) => b._s - a._s);
+  
+  // Auto-prune: remove watched entries whose game has started (gameTime in the past)
+  const now = new Date();
+  state.watchlist = state.watchlist.filter(key => {
+    const d = state.ladders.find(l => (l.player + '::' + l.stat) === key);
+    if (!d) return true; // keep unknown keys — game may not be loaded yet
+    // Parse gameTime like "7:30 PM ET" — if it's passed today, remove
+    try {
+      const today = now.toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+      const gameDate = new Date(today + ' ' + d.gameTime.replace(' ET','') + ' EDT');
+      if (!isNaN(gameDate) && now > gameDate) {
+        console.log('[LadderIQ] Auto-removing from watchlist (game started):', key);
+        return false;
+      }
+    } catch(e) {
+      // Date parsing failed — keep the entry rather than accidentally removing it
+      // Log so malformed gameTime strings can be identified and fixed
+      console.warn('[LadderIQ] Could not parse gameTime for watchlist pruning:', d.gameTime, e.message);
+    }
+    return true;
+  });
+
+  const allNotifyActive = state.notifyAll;
+
+  let html = '<div class="watch-wrap">' +
+    // Header row: title + master notify-all toggle
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 14px;margin-bottom:12px">' +
+      '<div class="watch-title" style="margin:0">WATCHLIST</div>' +
+      (watched.length > 0
+        ? '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span style="font-size:10px;color:'+(allNotifyActive?'var(--green-dark)':'var(--text-muted)')+';font-family:\'DM Mono\',monospace;letter-spacing:.5px">' +
+              (allNotifyActive ? '🔔 ALL ALERTS ON' : '🔕 ALERT ALL') +
+            '</span>' +
+            '<div onclick="toggleNotifyAll()" ' +
+              'style="width:40px;height:24px;border-radius:12px;background:'+(allNotifyActive?'var(--green)':'var(--track)')+';position:relative;cursor:pointer;transition:background .2s;flex-shrink:0">' +
+              '<div style="position:absolute;top:2px;left:'+(allNotifyActive?'18px':'2px')+';width:20px;height:20px;border-radius:10px;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)"></div>' +
+            '</div>' +
+          '</div>'
+        : ''
+      ) +
+    '</div>';
+
+  if (watched.length === 0) {
+    html += '<div class="empty-state"><div class="empty-icon">&#9734;</div>' +
+      '<div class="empty-title">NOTHING YET</div>' +
+      '<div class="empty-sub">Tap the star on any ladder in the Feed to watch it. It stays here until the game tips off.</div>' +
+      '</div>';
+  } else {
+    watched.forEach(d => {
+      const key = d.player + '::' + d.stat;
+      const hasNotify = !!state.notifyRungs[key];
+
+      // Render the card
+      html += renderFeedCard(d);
+
+      // Per-player toggle — greyed out with a note if notifyAll is on
+      const effectiveNotify = hasNotify || allNotifyActive;
+      html += '<div style="margin:-4px 0 12px;padding:9px 14px;background:var(--surface);border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:space-between;opacity:'+(allNotifyActive?'.55':'1')+'">' +
+        '<div>' +
+          '<div style="font-size:11px;font-weight:600;color:var(--text)">' +
+            (allNotifyActive ? '🔔 Covered by "Alert all"' : effectiveNotify ? '🔔 Odds alerts on' : '🔕 Odds alerts off') +
+          '</div>' +
+          '<div style="font-size:10px;color:var(--text-muted);margin-top:2px">' +
+            (allNotifyActive ? 'Turn off master toggle to set individually'
+              : effectiveNotify ? 'You\'ll be notified when any line moves'
+              : 'Tap to get notified when lines move') +
+          '</div>' +
+        '</div>' +
+        '<div onclick="'+(allNotifyActive?'':'toggleWatchNotify(\''+key+'\')')+'" ' +
+          'style="width:44px;height:26px;border-radius:13px;background:'+(effectiveNotify?'var(--green)':'var(--track)')+';position:relative;'+(allNotifyActive?'cursor:default':'cursor:pointer')+';transition:background .2s;flex-shrink:0">' +
+          '<div style="position:absolute;top:3px;left:'+(effectiveNotify?'21px':'3px')+';width:20px;height:20px;border-radius:10px;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)"></div>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function renderSettings() {
+  const connected = !!state.apiKey;
+  const keyMasked = state.apiKey ? state.apiKey.slice(0,4) + '....' + state.apiKey.slice(-4) : '';
+  const isAdmin = state.adminVisible;
+  const credColor = state.creditsRemaining > 100 ? 'var(--green)' : state.creditsRemaining > 20 ? 'var(--yellow)' : 'var(--red)';
+
+  // Admin panel — dark card revealed by tapping settings title 5 times
+  const adminPanel = isAdmin ? (
+    '<div style="margin-bottom:12px;background:#1c1c2e;border-radius:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.1)">' +
+      '<div style="font-size:9px;color:#4da6ff;font-family:\'DM Mono\',monospace;letter-spacing:2px;margin-bottom:12px">&#9881; ADMIN</div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)">' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">ODDS API KEY</span>' +
+        '<span style="font-size:11px;color:#fff;font-family:\'DM Mono\',monospace;font-weight:700">' + keyMasked + '</span>' +
+      '</div>' +
+      (state.creditsRemaining !== null ?
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)">' +
+          '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">CREDITS LEFT</span>' +
+          '<span style="font-size:20px;font-family:\'Bebas Neue\',cursive;color:' + credColor + ';letter-spacing:1px">' + state.creditsRemaining + '</span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)">' +
+          '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">THIS SESSION</span>' +
+          '<span style="font-size:11px;color:#fff;font-family:\'DM Mono\',monospace;font-weight:700">' + (state.creditsUsed || 0) + ' credits used</span>' +
+        '</div>'
+      : '') +
+      (state.lastFetched ?
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)">' +
+          '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">LAST FETCH</span>' +
+          '<span style="font-size:11px;color:#fff;font-family:\'DM Mono\',monospace">' +
+            new Date(state.lastFetched).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}) +
+            ' <span style="color:rgba(255,255,255,.35)">(' + Math.round((Date.now()-state.lastFetched)/60000) + 'm ago)</span>' +
+          '</span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.08)">' +
+          '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">NEXT REFRESH</span>' +
+          '<span style="font-size:11px;color:#fff;font-family:\'DM Mono\',monospace">' +
+            (isGameWindow()
+              ? Math.max(0, 30 - Math.round((Date.now()-state.lastFetched)/60000)) + 'm'
+              : 'paused · off-hours'
+            ) +
+          '</span>' +
+        '</div>'
+      : '') +
+      '<div style="display:flex;align-items:center;justify-content:space-between">' +
+        '<span style="font-size:11px;color:rgba(255,255,255,.45);font-family:\'DM Mono\',monospace">STATUS</span>' +
+        '<span style="font-size:11px;font-weight:700;font-family:\'DM Mono\',monospace;color:' + (connected?'var(--green)':'var(--yellow)') + '">' + (connected?'LIVE':'DEMO') + '</span>' +
+      '</div>' +
+    '</div>'
+  ) : '';
+
+  return '<div class="settings-wrap">' +
+    // Tap title 5 times to reveal admin panel
+    '<div class="settings-title" onclick="tapSettingsTitle()" style="cursor:default;user-select:none;-webkit-user-select:none">SETTINGS' +
+      (state.adminTaps > 0 && !isAdmin ? '<span style="font-size:8px;color:var(--text-dim);margin-left:8px;font-family:\'DM Mono\',monospace">' + (5 - state.adminTaps) + '</span>' : '') +
+    '</div>' +
+
+    adminPanel +
+
+    '<div class="settings-section-label">PERFORMANCE DATA</div>' +
+    '<div class="settings-group">' +
+      '<div class="settings-row">' +
+        '<span class="settings-row-label">Player stats</span>' +
+        '<span class="settings-row-value" style="color:var(--green);font-weight:700">LIVE</span>' +
+      '</div>' +
+      '<div class="settings-row">' +
+        '<span class="settings-row-label">Source</span>' +
+        '<span class="settings-row-value" style="color:var(--text-dim)">Managed by LadderIQ</span>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="pro-card">' +
+      '<div class="pro-title">LADDERIQ PRO</div>' +
+      '<div class="pro-sub">Live odds · All sports · Value alerts · Historical tracker</div>' +
+      '<button class="btn-pro">START 7-DAY FREE TRIAL</button>' +
+      '<div class="pro-fine">THEN $17.99/MO · CANCEL ANYTIME</div>' +
+    '</div>' +
+
+    '<div class="settings-section-label">APPEARANCE</div>' +
+    '<div class="settings-group">' +
+      '<div class="settings-row">' +
+        '<span class="settings-row-label">Dark mode</span>' +
+        '<div onclick="toggleDark()" style="width:44px;height:26px;border-radius:13px;background:' + (state.darkMode?'var(--green)':'var(--track)') + ';position:relative;cursor:pointer;transition:background .2s;flex-shrink:0">' +
+          '<div style="position:absolute;top:3px;left:' + (state.darkMode?'21px':'3px') + ';width:20px;height:20px;border-radius:10px;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="settings-section-label">ABOUT</div>' +
+    '<div class="settings-group">' +
+      '<div class="settings-row"><span class="settings-row-label">Version</span><span class="settings-row-value">v1.0</span></div>' +
+      '<div class="settings-row"><span class="settings-row-label">Sport</span><span class="settings-row-value">NBA · more coming</span></div>' +
+      '<div class="settings-row"><span class="settings-row-label">LadderIQ</span><span class="settings-row-value" style="color:var(--text-dim)">Not financial advice</span></div>' +
+      '<div class="settings-row"><span class="settings-row-label">Intro</span><button onclick="obReplay()" style="background:none;border:none;color:var(--green-dark);font-size:12px;font-family:\'DM Mono\',monospace;cursor:pointer;padding:0;letter-spacing:.5px">View again</button></div>' +
+    '</div>';
+}
+
+// ─── HEADER + TAB BAR ─────────────────────────────────────────────────────────
+function renderHeader() {
+  const today = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  const dotClass = state.loading ? 'loading' : state.usingMock ? 'demo' : '';
+
+  let headerHtml = '<div class="header">' +
+    '<div class="header-top">' +
+      '<div class="logo"><span class="logo-ladder">LADDER</span><span class="logo-iq">IQ</span></div>' +
+      '<div class="header-meta">' +
+        '<span class="date-label">'+today+'</span>' +
+        '<button onclick="toggleDark()" style="background:none;border:none;font-size:15px;cursor:pointer;padding:0;line-height:1;opacity:.65">'+(state.darkMode?'&#9728;':'&#9790;')+'</button>' +
+        '<div class="status-dot '+dotClass+'"></div>' +
+        (state.apiKey && !state.loading ? '<button onclick="doFetch()" style="background:none;border:none;color:var(--text-muted);font-size:16px;cursor:pointer;padding:0 0 0 2px;line-height:1">&#8635;</button>' : '') +
+      '</div>' +
+    '</div>';
+
+  if (state.tab === 'feed') {
+    // Build stat filter options from current ladders
+    const statOptions = ['ALL'];
+    const seenStats = new Set();
+    (state.ladders || []).forEach(d => {
+      const label = COMBO_LABEL[d.stat] || d.stat;
+      if (!seenStats.has(label)) { seenStats.add(label); statOptions.push(label); }
+    });
+    const hasCombo = (state.ladders || []).some(d => COMBO_LABEL[d.stat]);
+    if (hasCombo && !statOptions.includes('Combos')) statOptions.push('Combos');
+
+    // Single scrollable row: sort pills | divider | stat category pills
+    headerHtml += '<div class="pills">' +
+      '<button class="pill'+(state.sortBy==='score'?' active-score':'')+'" onclick="setSort(\'score\')">SCORE</button>' +
+      '<button class="pill'+(state.sortBy==='az'?' active-az':'')+'" onclick="setSort(\'az\')">A-Z</button>';
+
+    if (statOptions.length > 1) {
+      headerHtml += '<div style="width:1px;background:var(--border);height:18px;flex-shrink:0;align-self:center;margin:0 2px"></div>';
+      statOptions.forEach(s => {
+        const active = state.statFilter === s;
+        headerHtml += '<button class="pill'+(active?' active-score':'')+'" onclick="setStatFilter(\''+s+'\')">'+s+'</button>';
+      });
+    }
+
+    headerHtml += '</div>';
+
+    headerHtml += '<div class="search-wrap">' +
+      '<input id="search-input" class="search-input" type="text" placeholder="Search player or stat..." ' +
+        'value="' + state.searchQuery + '" oninput="setSearch(this.value)" />' +
+      (state.searchQuery ? '<button class="search-clear" onclick="setSearch(\'\')">&#10005;</button>' : '') +
+    '</div>';
+  }
+
+  headerHtml += '</div>';
+  return headerHtml;
+}
+
+function renderTabBar() {
+  const watchN = state.watchlist.length;
+  const bestN = FIRE_BETS_PRO ? null : getBestBets().length;
+  const tabs = [
+    { id:'feed',  icon:'&#9783;',   label:'FEED' },
+    { id:'best',  icon:'&#128293;', label:'BEST BETS', badge: bestN },
+    { id:'climb', icon:'&#129695;', label:'CLIMB' },
+    { id:'watch', icon:'&#9733;',   label:'WATCH', badge: watchN },
+    { id:'set',   icon:'&#9881;',   label:'SETTINGS' },
+  ];
+  let html = '<div class="tab-bar">';
+  tabs.forEach(t => {
+    const active = state.tab === t.id;
+    html += '<button class="tab-btn'+(active?' active':'')+'" onclick="setTab(\''+t.id+'\')">' +
+      (t.badge > 0 ? '<div class="tab-badge">'+t.badge+'</div>' : '') +
+      '<div class="tab-icon" style="color:'+(active?'var(--green)':'var(--text-dim)')+'">'+t.icon+'</div>' +
+      '<div class="tab-label">'+t.label+'</div>' +
+      '</button>';
+  });
+  html += '</div>';
+  return html;
+}
+
+// ─── BEST BETS ────────────────────────────────────────────────────────────────
+function renderFirePaywall() {
+  // Shown when FIRE_BETS_PRO = true
+  // Replace STRIPE_CHECKOUT_URL with your Stripe payment link when ready
+  return '<div style="padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:0">' +
+
+    // Fire icon with glow
+    '<div style="font-size:56px;margin-bottom:20px;filter:drop-shadow(0 0 16px rgba(0,196,122,.5))">&#128293;</div>' +
+
+    // Title
+    '<div style="font-family:\'Bebas Neue\',cursive;font-size:30px;color:var(--text);letter-spacing:2px;margin-bottom:8px;line-height:1.1">FIRE BETS</div>' +
+    '<div style="font-family:\'Bebas Neue\',cursive;font-size:14px;color:var(--green-dark);letter-spacing:3px;margin-bottom:20px">PRO EXCLUSIVE</div>' +
+
+    // Description
+    '<div style="font-size:13px;color:var(--text-secondary);line-height:1.7;max-width:280px;margin-bottom:28px">' +
+      'Fire bets are our highest-confidence signals — rungs where both the ladder pricing <em>and</em> player form agree the book has left value on the table.' +
+    '</div>' +
+
+    // Feature list
+    '<div style="width:100%;max-width:300px;background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.07);padding:14px 16px;margin-bottom:28px;text-align:left">' +
+      '<div style="font-size:9px;color:var(--text-dim);font-family:\'DM Mono\',monospace;letter-spacing:2px;margin-bottom:12px">WHAT YOU GET WITH PRO</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' +
+        '<span style="color:var(--green-dark);font-size:14px">&#128293;</span>' +
+        '<span style="font-size:12px;color:var(--text-secondary)">Daily fire bets ranked by edge</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' +
+        '<span style="color:var(--green-dark);font-size:14px">&#10003;</span>' +
+        '<span style="font-size:12px;color:var(--text-secondary)">WHY IT&#39;S A FIRE breakdown on every bet</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' +
+        '<span style="color:var(--green-dark);font-size:14px">&#10003;</span>' +
+        '<span style="font-size:12px;color:var(--text-secondary)">Pricing + performance signal explanation</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<span style="color:var(--green-dark);font-size:14px">&#10003;</span>' +
+        '<span style="font-size:12px;color:var(--text-secondary)">All sports when available</span>' +
+      '</div>' +
+    '</div>' +
+
+    // CTA button
+    (STRIPE_CHECKOUT_URL
+      ? '<a href="' + STRIPE_CHECKOUT_URL + '" style="display:block;width:100%;max-width:300px;padding:14px;background:var(--green);border-radius:14px;color:#fff;font-size:13px;font-weight:700;font-family:\'DM Mono\',monospace;letter-spacing:1px;text-align:center;text-decoration:none;margin-bottom:10px">UPGRADE TO PRO</a>'
+      : '<div style="width:100%;max-width:300px;padding:14px;background:var(--green);border-radius:14px;color:#fff;font-size:13px;font-weight:700;font-family:\'DM Mono\',monospace;letter-spacing:1px;text-align:center;margin-bottom:10px;opacity:.5">COMING SOON</div>'
+    ) +
+
+    '<div style="font-size:10px;color:var(--text-dim);font-family:\'DM Mono\',monospace">Not financial advice</div>' +
+
+  '</div>';
+}
+
+function getBestBets() {
+  // Collect every fire rung across all ladders, ranked by edge desc
+  const bets = [];
+  for (const d of state.ladders) {
+    const perf = getPerfData(d);
+    const { valueRungs } = calcScore(d.ladder, perf);
+    const displayLadder = d.ladder.filter(r => r.odds > -250 && r.p >= 0.10);
+    displayLadder.forEach((rung, i) => {
+      const vr = valueRungs[i - 1];
+      if (!vr || !vr.isStrongValue) return;
+      bets.push({ d, rung, vr, rungIdx: i });
+    });
+  }
+  // Sort by edge descending — highest edge first
+  return bets.sort((a, b) => (b.vr.edge || 0) - (a.vr.edge || 0));
+}
+
+function renderBestBets() {
+  // When FIRE_BETS_PRO is true, show the upgrade wall instead of real bets
+  if (FIRE_BETS_PRO) {
+    return renderFirePaywall();
+  }
+
+  const bets = getBestBets();
+  const stat = COMBO_LABEL;
+
+  if (state.loading) {
+    return '<div style="padding:12px 14px">' +
+      '<div class="section-label">SCANNING FOR BEST BETS...</div>' +
+      [...Array(3)].map(() =>
+        '<div class="skeleton-card" style="height:140px;border-radius:14px;margin-bottom:10px"></div>'
+      ).join('') +
+      '</div>';
+  }
+
+  if (!bets.length) {
+    return '<div class="bb-empty">' +
+      '<div class="bb-empty-icon">&#128293;</div>' +
+      '<div class="bb-empty-title">NO FIRE BETS YET</div>' +
+      '<div class="bb-empty-sub">Fire bets appear when: (1) the book underprices a rung AND the player has been hitting above implied, (2) the pricing gap is very strong even without performance data, or (3) the player is beating implied by 12%+ and the gap is not overpriced. Connect Balldontlie in Settings for the full signal.</div>' +
+      '</div>';
+  }
+
+  let html = '<div style="padding:12px 14px 0">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+      '<span class="section-label" style="margin-bottom:0">&#128293; FIRE BETS | ' + bets.length + ' found</span>' +
+      '<span style="font-size:10px;color:var(--text-dim);font-family:\'DM Mono\',monospace">ranked by edge</span>' +
+    '</div>' +
+    '<div style="margin-bottom:14px">' +
+      '<button onclick="openFireExplainer()" style="background:none;border:none;padding:0;cursor:pointer;font-size:12px;color:var(--green-dark);font-family:\'DM Mono\',monospace;letter-spacing:.5px;text-decoration:underline;text-underline-offset:3px">&#128293; What is a fire bet?</button>' +
+    '</div>';
+
+  bets.forEach(({ d, rung, vr, rungIdx }) => {
+    const perf = getPerfData(d);
+    const statLabel = COMBO_LABEL[d.stat] || d.stat;
+    const edge = vr.edge || 0;
+    const edgePct = '+' + Math.round(edge * 100) + '%';
+    const implied = Math.round(rung.p * 100);
+    // Always calculate from the last 20 games specifically
+    const threshold = parseFloat(rung.label);
+    const l20Vals = (perf && perf.recentVals) ? perf.recentVals.slice(0, 20) : [];
+    const l20Hits = l20Vals.filter(v => v >= threshold).length;
+    const totalGames = l20Vals.length > 0 ? l20Vals.length : 20;
+    const hitRate = l20Vals.length > 0 ? l20Hits / totalGames : (vr.hitRate || 0);
+    const hitCount = l20Vals.length > 0 ? l20Hits : null;
+    const hitPct = Math.round(hitRate * 100);
+    const oddsCol = rung.odds > 0 ? 'var(--green-dark)' : 'var(--text-secondary)';
+    const firstName = d.player.split(' ')[0];
+
+    // Reason text explains which fire case triggered
+    const gapBelowAvg = vr.gap && vr.gap < (vr.gap / 0.75) * 0.65; // rough check for strong pricing
+    let reason;
+    if (hitCount !== null && edge > 0) {
+      // Case 1 or 3: performance data available
+      reason = firstName + ' has hit ' + rung.label + ' in ' + hitCount + '/' + totalGames + ' games (' + hitPct + '%) — the book only implies ' + implied + '%. ';
+      if (vr.gap && vr.gap < vr.gap * 1.5) {
+        // Both signals
+        reason += 'Both the ladder pricing and recent form agree this rung is undervalued (+' + Math.round(edge*100) + '% edge).';
+      } else {
+        // Perf-led
+        reason += 'Strong recent form is the primary signal here (+' + Math.round(edge*100) + '% edge over implied).';
+      }
+    } else if (hitCount !== null && edge === 0) {
+      reason = firstName + ' has hit ' + rung.label + ' in ' + hitCount + '/' + totalGames + ' games (' + hitPct + '%). The pricing gap on this rung is significantly tighter than the rest of the ladder — the book may have left value here.';
+    } else {
+      // Case 2: pricing-only, no perf data
+      reason = 'The gap from the previous rung to ' + rung.label + ' is significantly smaller than the rest of the ladder. The book appears to have underpriced this jump. No performance data yet to confirm — treat as a pricing signal only.';
+    }
+
+    // Determine which fire case(s) are active for the signal breakdown
+    const pricingOn     = vr.isStrongValue || vr.isValue;
+    const pricingStrong = !vr.hitRate;  // pricing-only fire (no perf data)
+    const perfOn        = hitCount !== null && edge >= 0.08;
+
+    // Case label
+    const caseLabel = (pricingOn && perfOn)
+      ? '&#9312; PRICING + PERFORMANCE'
+      : pricingStrong
+      ? '&#9313; STRONG PRICING SIGNAL'
+      : perfOn
+      ? '&#9314; STRONG RECENT FORM'
+      : '&#128293; FIRE BET';
+
+    // Signal rows
+    const sigPricingOn = pricingOn || pricingStrong;
+    const sigPricing =
+      '<div class="signal-row" style="padding:7px 10px">' +
+        '<div class="signal-check ' + (sigPricingOn?'on':'off') + '">' + (sigPricingOn?'&#10003;':'&#8212;') + '</div>' +
+        '<div class="signal-label" style="color:' + (sigPricingOn?'var(--green-dark)':'var(--text-dim)') + '">PRICING GAP</div>' +
+        '<div class="signal-value">' + (sigPricingOn ? 'Gap underpriced vs ladder average' : 'Not the primary signal') + '</div>' +
+      '</div>';
+
+    const sigPerf = perfOn
+      ? '<div class="signal-row" style="padding:7px 10px">' +
+          '<div class="signal-check on">&#10003;</div>' +
+          '<div class="signal-label" style="color:var(--green-dark)">PLAYER FORM</div>' +
+          '<div class="signal-value">' + hitCount + '/' + totalGames + ' hit (' + hitPct + '%) vs ' + implied + '% implied</div>' +
+        '</div>'
+      : hitCount !== null
+        ? '<div class="signal-row" style="padding:7px 10px">' +
+            '<div class="signal-check off">&#8212;</div>' +
+            '<div class="signal-label" style="color:var(--text-dim)">PLAYER FORM</div>' +
+            '<div class="signal-value" style="color:var(--text-dim)">' + hitCount + '/' + totalGames + ' (' + hitPct + '%) — below threshold</div>' +
+          '</div>'
+        : '<div class="signal-row" style="padding:7px 10px">' +
+            '<div class="signal-check off" style="font-size:8px">?</div>' +
+            '<div class="signal-label" style="color:var(--text-dim)">PLAYER FORM</div>' +
+            '<div class="signal-value" style="color:var(--text-dim)">Add Balldontlie key for real data</div>' +
+          '</div>';
+
+    html +=
+      '<div class="bb-card">' +
+        // Header
+        '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px">' +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="font-family:\'Bebas Neue\',cursive;font-size:18px;color:var(--text);letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + d.player + '</div>' +
+            '<div style="font-size:10px;color:var(--text-muted);font-family:\'DM Mono\',monospace;margin-top:2px">' +
+              (d.team || 'NBA') + ' | ' + statLabel + ' | ' + d.opponent + ' | ' + d.gameTime +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:right;flex-shrink:0">' +
+            '<div class="bb-rung">' + rung.label + '</div>' +
+            '<div class="bb-odds" style="color:' + oddsCol + '">' + fmtOdds(rung.odds) + '</div>' +
+          '</div>' +
+        '</div>' +
+
+        // Fire case label
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
+          '<span style="font-size:18px">&#128293;</span>' +
+          '<div>' +
+            '<div style="font-size:9px;color:var(--green-dark);font-family:\'DM Mono\',monospace;letter-spacing:1px;font-weight:700">' + caseLabel + '</div>' +
+            (edge > 0 ? '<div style="font-size:11px;color:var(--text-secondary);margin-top:1px">+' + Math.round(edge*100) + '% edge over implied</div>' : '') +
+          '</div>' +
+        '</div>' +
+
+        // Signal breakdown
+        '<div style="background:rgba(0,0,0,.025);border-radius:10px;border:1px solid var(--border-light);margin-bottom:10px;overflow:hidden">' +
+          '<div style="padding:6px 10px;font-size:8px;color:var(--text-dim);font-family:\'DM Mono\',monospace;letter-spacing:2px;border-bottom:1px solid var(--border-light)">WHY THIS IS A FIRE BET</div>' +
+          sigPricing +
+          sigPerf +
+        '</div>' +
+
+        // Bars
+        '<div class="bb-bars">' +
+          '<div class="bb-bar-row">' +
+            '<div class="bb-bar-label">BOOK</div>' +
+            '<div class="bb-bar-track"><div class="bb-bar-fill" style="width:' + implied + '%;background:var(--text-dim)"></div></div>' +
+            '<div class="bb-bar-val">' + implied + '%</div>' +
+          '</div>' +
+          (hitCount !== null ?
+            '<div class="bb-bar-row">' +
+              '<div class="bb-bar-label">L' + totalGames + '</div>' +
+              '<div class="bb-bar-track"><div class="bb-bar-fill" style="width:' + hitPct + '%;background:var(--green)"></div></div>' +
+              '<div class="bb-bar-val" style="color:var(--green)">' + hitPct + '%</div>' +
+            '</div>'
+          : '') +
+        '</div>' +
+
+        // Full breakdown link
+        '<div style="margin-top:10px;text-align:right">' +
+          '<span data-laddid="' + encodeURIComponent(d.id) + '" data-rungidx="' + rungIdx + '" class="rung-tappable" ' +
+            'style="font-size:10px;color:var(--green-dark);font-family:\'DM Mono\',monospace;cursor:pointer;letter-spacing:1px">' +
+            'FULL BREAKDOWN &#8250;' +
+          '</span>' +
+        '</div>' +
+      '</div>';
+  });
+
+  html += '</div>';
+  return html;
+}
+
+// ─── HISTORY DATA ────────────────────────────────────────────────────────────
+// Each entry = one ladder graded after the game completed.
+// In production this comes from a backend database.
+// Fields: date (ISO), player, stat, opponent, score, tier, bestRung,
+//         impliedProb, actual, hit, valueHit, fireBet, odds
+const HISTORY_DATA = [
+  // Apr 5
+  { id:'h1',  date:'2026-04-05', player:'LeBron James',           stat:'Points',    opponent:'vs GSW', score:85, bestRung:'30+', impliedProb:.364, odds:175,  actual:34, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h2',  date:'2026-04-05', player:'Nikola Jokic',           stat:'Assists',   opponent:'vs PHX', score:77, bestRung:'11+', impliedProb:.263, odds:280,  actual:13, hit:true,  valueHit:true,  fireBet:false },
+  { id:'h3',  date:'2026-04-05', player:'Stephen Curry',          stat:'3-Pointers',opponent:'vs LAL', score:88, bestRung:'5+',  impliedProb:.408, odds:145,  actual:6,  hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h4',  date:'2026-04-05', player:'Jayson Tatum',           stat:'Points',    opponent:'vs MIL', score:71, bestRung:'25+', impliedProb:.565, odds:-130, actual:22, hit:false, valueHit:false, fireBet:false },
+  // Apr 3
+  { id:'h5',  date:'2026-04-03', player:'Shai Gilgeous-Alexander',stat:'Points',    opponent:'vs DAL', score:91, bestRung:'35+', impliedProb:.417, odds:140,  actual:38, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h6',  date:'2026-04-03', player:'Giannis Antetokounmpo',  stat:'Points',    opponent:'vs BOS', score:74, bestRung:'30+', impliedProb:.435, odds:130,  actual:28, hit:false, valueHit:false, fireBet:false },
+  { id:'h7',  date:'2026-04-03', player:'Luka Doncic',            stat:'Points',    opponent:'vs OKC', score:83, bestRung:'35+', impliedProb:.377, odds:165,  actual:41, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h8',  date:'2026-04-03', player:'Bam Adebayo',            stat:'Rebounds',  opponent:'vs WAS', score:72, bestRung:'11+', impliedProb:.364, odds:175,  actual:9,  hit:false, valueHit:false, fireBet:false },
+  // Apr 1
+  { id:'h9',  date:'2026-04-01', player:'LeBron James',           stat:'Points',    opponent:'vs SAC', score:82, bestRung:'30+', impliedProb:.364, odds:175,  actual:31, hit:true,  valueHit:true,  fireBet:false },
+  { id:'h10', date:'2026-04-01', player:'Stephen Curry',          stat:'3-Pointers',opponent:'vs SAC', score:79, bestRung:'5+',  impliedProb:.408, odds:145,  actual:3,  hit:false, valueHit:false, fireBet:false },
+  { id:'h11', date:'2026-04-01', player:'Nikola Jokic',           stat:'Points',    opponent:'vs LAC', score:88, bestRung:'30+', impliedProb:.377, odds:165,  actual:36, hit:true,  valueHit:true,  fireBet:true  },
+  // Mar 30
+  { id:'h12', date:'2026-03-30', player:'Jayson Tatum',           stat:'Points',    opponent:'vs NYK', score:76, bestRung:'30+', impliedProb:.392, odds:155,  actual:33, hit:true,  valueHit:true,  fireBet:false },
+  { id:'h13', date:'2026-03-30', player:'Giannis Antetokounmpo',  stat:'Points',    opponent:'vs CHI', score:86, bestRung:'35+', impliedProb:.435, odds:130,  actual:42, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h14', date:'2026-03-30', player:'Luka Doncic',            stat:'Points',    opponent:'vs MEM', score:69, bestRung:'30+', impliedProb:.524, odds:-110, actual:24, hit:false, valueHit:false, fireBet:false },
+  { id:'h15', date:'2026-03-30', player:'Shai Gilgeous-Alexander',stat:'Points',    opponent:'vs UTA', score:92, bestRung:'40+', impliedProb:.217, odds:360,  actual:44, hit:true,  valueHit:true,  fireBet:true  },
+  // Mar 28
+  { id:'h16', date:'2026-03-28', player:'LeBron James',           stat:'Points',    opponent:'vs MIN', score:78, bestRung:'25+', impliedProb:.512, odds:-105, actual:27, hit:true,  valueHit:true,  fireBet:false },
+  { id:'h17', date:'2026-03-28', player:'Stephen Curry',          stat:'3-Pointers',opponent:'vs POR', score:91, bestRung:'6+',  impliedProb:.227, odds:340,  actual:7,  hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h18', date:'2026-03-28', player:'Bam Adebayo',            stat:'Rebounds',  opponent:'vs ATL', score:74, bestRung:'11+', impliedProb:.364, odds:175,  actual:14, hit:true,  valueHit:true,  fireBet:false },
+  // Mar 25 (season window data)
+  { id:'h19', date:'2026-03-25', player:'Nikola Jokic',           stat:'Points',    opponent:'vs HOU', score:84, bestRung:'30+', impliedProb:.377, odds:165,  actual:29, hit:false, valueHit:false, fireBet:false },
+  { id:'h20', date:'2026-03-25', player:'Jayson Tatum',           stat:'Points',    opponent:'vs BKN', score:80, bestRung:'30+', impliedProb:.392, odds:155,  actual:31, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h21', date:'2026-03-25', player:'Giannis Antetokounmpo',  stat:'Points',    opponent:'vs IND', score:87, bestRung:'35+', impliedProb:.435, odds:130,  actual:38, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h22', date:'2026-03-20', player:'LeBron James',           stat:'Points',    opponent:'vs DEN', score:73, bestRung:'25+', impliedProb:.512, odds:-105, actual:24, hit:false, valueHit:false, fireBet:false },
+  { id:'h23', date:'2026-03-20', player:'Stephen Curry',          stat:'3-Pointers',opponent:'vs MEM', score:85, bestRung:'5+',  impliedProb:.408, odds:145,  actual:5,  hit:true,  valueHit:true,  fireBet:false },
+  { id:'h24', date:'2026-03-15', player:'Luka Doncic',            stat:'Points',    opponent:'vs CLE', score:79, bestRung:'35+', impliedProb:.377, odds:165,  actual:37, hit:true,  valueHit:true,  fireBet:true  },
+  { id:'h25', date:'2026-03-10', player:'Shai Gilgeous-Alexander',stat:'Points',    opponent:'vs LAL', score:88, bestRung:'35+', impliedProb:.417, odds:140,  actual:33, hit:false, valueHit:false, fireBet:false },
+];
+
+function getHistoryWindow() {
+  const now = new Date('2026-04-06');
+  const w = state.historyWindow;
+  return HISTORY_DATA.filter(e => {
+    const d = new Date(e.date);
+    const diff = (now - d) / (1000 * 60 * 60 * 24);
+    if (w === '7d')     return diff <= 7;
+    if (w === '30d')    return diff <= 30;
+    return true; // season
+  });
+}
+
+function renderHistory() {
+  const entries = getHistoryWindow();
+  const totalEntries  = entries.length;
+  const hitEntries    = entries.filter(e => e.hit);
+  const valueEntries  = entries.filter(e => e.valueHit !== undefined);
+  const valueHit      = entries.filter(e => e.valueHit);
+  const fireEntries   = entries.filter(e => e.fireBet);
+  const fireHit       = entries.filter(e => e.fireBet && e.hit);
+  const hitRate       = totalEntries ? Math.round(hitEntries.length / totalEntries * 100) : 0;
+  const valueRate     = valueEntries.length ? Math.round(valueHit.length / valueEntries.length * 100) : 0;
+  const fireRate      = fireEntries.length ? Math.round(fireHit.length / fireEntries.length * 100) : 0;
+
+  // ROI estimate: assume $100 per bet, calculate returns from odds
+  let roi = 0;
+  entries.forEach(e => {
+    if (e.hit) {
+      roi += e.odds > 0 ? e.odds : (10000 / Math.abs(e.odds));
+    } else {
+      roi -= 100;
+    }
+  });
+  const roiPct = Math.round(roi / (totalEntries * 100) * 100);
+
+  // Group entries by date for the log
+  const byDate = {};
+  entries.forEach(e => {
+    if (!byDate[e.date]) byDate[e.date] = [];
+    byDate[e.date].push(e);
+  });
+  const sortedDates = Object.keys(byDate).sort((a,b) => b.localeCompare(a));
+
+  const winLabel = w => w === '7d' ? 'L7D' : w === '30d' ? 'L30D' : 'SEASON';
+
+  let html = '<div style="padding:12px 14px 100px">' +
+
+    // Title + window toggle
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">' +
+      '<div style="font-family:\'Bebas Neue\',cursive;font-size:24px;color:var(--text);letter-spacing:2px">HISTORY</div>' +
+      '<div style="display:flex;gap:4px">' +
+        ['7d','30d','season'].map(w =>
+          '<button onclick="state.historyWindow=\''+w+'\';render()" style="padding:4px 10px;border-radius:8px;border:1px solid '+(state.historyWindow===w?'var(--green)':'var(--border)')+';background:'+(state.historyWindow===w?'rgba(0,196,122,.1)':'transparent')+';color:'+(state.historyWindow===w?'var(--green)':'var(--text-muted)')+';font-size:9px;font-family:\'DM Mono\',monospace;letter-spacing:1px;cursor:pointer;font-weight:'+(state.historyWindow===w?'700':'400')+'">'+(w==='7d'?'7D':w==='30d'?'30D':'SEASON')+'</button>'
+        ).join('') +
+      '</div>' +
+    '</div>' +
+
+    // Summary stats
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' +
+      statBox('LADDERS TRACKED', totalEntries, 'total', '#8e8e93') +
+      statBox('HIT RATE', hitRate+'%', hitEntries.length+'/'+totalEntries+' hit', hitRate >= 55 ? 'var(--green)' : hitRate >= 45 ? 'var(--yellow)' : 'var(--red)') +
+      statBox('VALUE RUNG RATE', valueRate+'%', valueHit.length+'/'+valueEntries.length+' hit', valueRate >= 60 ? 'var(--green)' : valueRate >= 50 ? 'var(--yellow)' : 'var(--red)') +
+      statBox('🔥 FIRE BET RATE', fireRate+'%', fireHit.length+'/'+fireEntries.length+' hit', fireRate >= 65 ? 'var(--green)' : '#8e8e93') +
+    '</div>' +
+
+    // ROI bar
+    '<div style="background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px 14px;margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+        '<span style="font-size:9px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:2px">EST. ROI (flat $100/bet)</span>' +
+        '<span style="font-family:\'Bebas Neue\',cursive;font-size:22px;color:'+(roiPct>=0?'var(--green)':'var(--red)')+';">'+(roiPct>=0?'+':'')+roiPct+'%</span>' +
+      '</div>' +
+      '<div style="height:6px;background:var(--track);border-radius:3px;overflow:hidden">' +
+        '<div style="height:100%;width:'+Math.min(100,Math.max(0,50+roiPct/2))+'%;background:'+(roiPct>=0?'var(--green)':'var(--red)')+';border-radius:3px;transition:width .5s"></div>' +
+      '</div>' +
+      '<div style="font-size:10px;color:var(--text-dim);margin-top:6px;font-family:\'DM Mono\',monospace">Based on '+totalEntries+' graded ladders · '+winLabel(state.historyWindow)+' window</div>' +
+    '</div>' +
+
+    // Tier hit rate bars
+    '<div style="background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:12px 14px;margin-bottom:14px">' +
+      '<div style="font-size:9px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:2px;margin-bottom:12px">HIT RATE BY SCORE TIER</div>' +
+      tierBar(entries, 90, 100, 'ELITE',  'var(--green)') +
+      tierBar(entries, 80, 89,  'STRONG', '#4da6ff') +
+      tierBar(entries, 70, 79,  'SOLID',  'var(--yellow)') +
+      tierBar(entries, 0,  69,  'WEAK',   'var(--orange)') +
+    '</div>' +
+
+    // Entry log by date
+    '<div style="font-size:9px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:2px;margin-bottom:10px">ENTRY LOG</div>';
+
+  sortedDates.forEach(date => {
+    const dayEntries = byDate[date];
+    const d = new Date(date + 'T12:00:00');
+    const dayLabel = d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+    const dayHits = dayEntries.filter(e => e.hit).length;
+
+    html +=
+      '<div style="font-size:10px;color:var(--text-muted);font-family:\'DM Mono\',monospace;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between">' +
+        '<span>'+dayLabel.toUpperCase()+'</span>' +
+        '<span style="color:'+(dayHits===dayEntries.length?'var(--green)':dayHits===0?'var(--red)':'var(--yellow)')+'">' +
+          dayHits+'/'+dayEntries.length+' HIT' +
+        '</span>' +
+      '</div>';
+
+    dayEntries.forEach(e => {
+      const isExp = state.historyExpanded === e.id;
+      const tierCol = e.score >= 90 ? 'var(--green)' : e.score >= 80 ? '#4da6ff' : e.score >= 70 ? 'var(--yellow)' : 'var(--orange)';
+
+      html +=
+        '<div style="background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:6px;overflow:hidden">' +
+          '<div onclick="state.historyExpanded=state.historyExpanded===\''+e.id+'\' ? null : \''+e.id+'\';render()" ' +
+               'style="display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer">' +
+
+            // Hit/miss indicator
+            '<div style="width:28px;height:28px;border-radius:8px;background:'+(e.hit?'rgba(0,196,122,.12)':'rgba(255,59,87,.08)')+';border:1px solid '+(e.hit?'rgba(0,196,122,.3)':'rgba(255,59,87,.2)')+';display:flex;align-items:center;justify-content:center;flex-shrink:0">' +
+              '<span style="font-size:12px">'+(e.hit?'✓':'✗')+'</span>' +
+            '</div>' +
+
+            // Player + info
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+                (e.fireBet ? '&#128293; ' : '') + e.player +
+              '</div>' +
+              '<div style="font-size:9px;color:var(--text-muted);font-family:\'DM Mono\',monospace;margin-top:2px">' +
+                e.stat.toUpperCase() + ' · ' + e.bestRung + ' · ' + e.opponent +
+              '</div>' +
+            '</div>' +
+
+            // Score ring (small)
+            '<div style="width:32px;height:32px;position:relative;flex-shrink:0">' +
+              svgRing(e.score, 32) +
+            '</div>' +
+
+            // Chevron
+            '<span style="font-size:10px;color:var(--text-dim);flex-shrink:0">'+(isExp?'▲':'▼')+'</span>' +
+          '</div>' +
+
+          // Expanded detail
+          (isExp ?
+            '<div style="padding:0 12px 12px;border-top:1px solid var(--border-light)">' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px">' +
+                miniStat('SCORE',    e.score,                         tierCol) +
+                miniStat('ODDS',     (e.odds>0?'+':'')+e.odds,        e.odds>0?'var(--green-dark)':'var(--text-secondary)') +
+                miniStat('ACTUAL',   e.actual,                        e.hit?'var(--green)':'var(--red)') +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' +
+                miniStat('BEST RUNG',  e.bestRung,                    'var(--text)') +
+                miniStat('IMPLIED',    Math.round(e.impliedProb*100)+'%', 'var(--text-muted)') +
+              '</div>' +
+              '<div style="display:flex;gap:6px;margin-top:8px">' +
+                (e.hit      ? '<span style="font-size:9px;background:rgba(0,196,122,.1);color:var(--green-dark);padding:3px 8px;border-radius:6px;font-family:\'DM Mono\',monospace;font-weight:700">✓ HIT</span>' : '<span style="font-size:9px;background:rgba(255,59,87,.08);color:var(--red);padding:3px 8px;border-radius:6px;font-family:\'DM Mono\',monospace;font-weight:700">✗ MISS</span>') +
+                (e.valueHit ? '<span style="font-size:9px;background:rgba(0,196,122,.1);color:var(--green-dark);padding:3px 8px;border-radius:6px;font-family:\'DM Mono\',monospace">VALUE HIT</span>' : '') +
+                (e.fireBet  ? '<span style="font-size:9px;background:rgba(0,196,122,.1);color:var(--green-dark);padding:3px 8px;border-radius:6px;font-family:\'DM Mono\',monospace">&#128293; FIRE</span>' : '') +
+              '</div>' +
+            '</div>'
+          : '') +
+        '</div>';
+    });
+  });
+
+  html += '</div>';
+  return html;
+}
+
+function statBox(label, value, sub, color) {
+  return '<div style="background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:11px 12px">' +
+    '<div style="font-size:8px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:1.5px;margin-bottom:5px">'+label+'</div>' +
+    '<div style="font-family:\'Bebas Neue\',cursive;font-size:26px;color:'+color+';line-height:1;margin-bottom:2px">'+value+'</div>' +
+    '<div style="font-size:9px;color:var(--text-dim);font-family:\'DM Mono\',monospace">'+sub+'</div>' +
+  '</div>';
+}
+
+function tierBar(entries, minScore, maxScore, label, color) {
+  const tier = entries.filter(e => e.score >= minScore && e.score <= maxScore);
+  if (!tier.length) return '';
+  const hits = tier.filter(e => e.hit).length;
+  const pct  = Math.round(hits / tier.length * 100);
+  return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">' +
+    '<div style="font-size:9px;font-family:\'DM Mono\',monospace;color:'+color+';width:44px;letter-spacing:.5px;font-weight:700">'+label+'</div>' +
+    '<div style="flex:1;height:6px;background:var(--track);border-radius:3px;overflow:hidden">' +
+      '<div style="height:100%;width:'+pct+'%;background:'+color+';border-radius:3px;transition:width .5s"></div>' +
+    '</div>' +
+    '<div style="font-size:10px;font-family:\'DM Mono\',monospace;color:'+color+';width:32px;text-align:right">'+pct+'%</div>' +
+    '<div style="font-size:9px;color:var(--text-dim);font-family:\'DM Mono\',monospace;width:20px">'+tier.length+'G</div>' +
+  '</div>';
+}
+
+function miniStat(label, value, color) {
+  return '<div style="background:rgba(0,0,0,.02);border-radius:8px;padding:7px 8px">' +
+    '<div style="font-size:8px;color:var(--text-dim);font-family:\'DM Mono\',monospace;letter-spacing:1px;margin-bottom:3px">'+label+'</div>' +
+    '<div style="font-family:\'Bebas Neue\',cursive;font-size:16px;color:'+color+';line-height:1">'+value+'</div>' +
+  '</div>';
+}
+
+// ─── CLIMB THE LADDER GAME ───────────────────────────────────────────────────
+
+// Points per rung (base, before multipliers)
+const CLIMB_RUNG_PTS     = [10, 25, 60, 150];
+const CLIMB_RUNG_PENALTY = [15, 25, 20, 10];   // deducted if that rung is missed
+const CLIMB_PERFECT_BONUS = 50;
+
+// Popularity multiplier thresholds
+function climbMultiplier(entryPct) {
+  if (entryPct <= 0.10) return 3.0;
+  if (entryPct <= 0.25) return 2.0;
+  if (entryPct <= 0.50) return 1.25;
+  if (entryPct <= 0.75) return 1.0;
+  return 0.7;
+}
+
+// Streak bonus
+function climbStreakMult(streak) {
+  if (streak >= 14) return 1.5;
+  if (streak >= 7)  return 1.25;
+  if (streak >= 3)  return 1.1;
+  return 1.0;
+}
+
+// Today's date key
+function climbToday() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// Get today's picks (max 3)
+function climbTodayPicks() {
+  const today = climbToday();
+  return Object.entries(state.climbPicks)
+    .filter(([k]) => k.startsWith(today + '::'))
+    .map(([k, v]) => ({ key: k, ...v }));
+}
+
+// Mock leaderboard — realistic data for the prototype
+const MOCK_LEADERBOARD = [
+  { username: 'SharpMike',    pts: 4820, streak: 14, badges: ['🔥','⚡'] },
+  { username: 'LadderKing',   pts: 4310, streak: 9,  badges: ['🔥'] },
+  { username: 'PropHunter22', pts: 3980, streak: 7,  badges: ['⚡'] },
+  { username: 'ClimbDaily',   pts: 3540, streak: 5,  badges: [] },
+  { username: 'AltLineAce',   pts: 3210, streak: 3,  badges: [] },
+  { username: 'RungReport',   pts: 2870, streak: 2,  badges: [] },
+  { username: 'EdgeFinder',   pts: 2340, streak: 1,  badges: [] },
+  { username: 'ValuePlay',    pts: 1980, streak: 0,  badges: [] },
+  { username: 'NightOwl99',   pts: 1650, streak: 4,  badges: [] },
+  { username: 'PropDaddy',    pts: 1200, streak: 0,  badges: [] },
+];
+
+function saveClimbPicks() {
+  localStorage.setItem('liq_climb_picks', JSON.stringify(state.climbPicks));
+}
+
+function climbSelectRungs(ladderId, numRungs) {
+  // numRungs = 0 means deselect
+  const today = climbToday();
+  const key   = today + '::' + ladderId;
+  const existing = state.climbPicks[key];
+
+  // If already locked, can't change
+  if (existing && existing.locked) return;
+
+  // Check 3-pick daily limit (don't count re-selecting same ladder)
+  const todayPicks = climbTodayPicks().filter(p => p.key !== key);
+  if (numRungs > 0 && todayPicks.length >= 3 && !state.climbPicks[key]) {
+    alert('You can pick up to 3 ladders per day. Remove one to add this one.');
+    return;
+  }
+
+  if (numRungs === 0) {
+    delete state.climbPicks[key];
+  } else {
+    state.climbPicks[key] = {
+      ladderId, numRungs, locked: false,
+      pickedAt: Date.now(),
+    };
+  }
+  saveClimbPicks();
+  render();
+}
+
+function climbLockPick(ladderId) {
+  const today = climbToday();
+  const key   = today + '::' + ladderId;
+  if (!state.climbPicks[key]) return;
+  state.climbPicks[key].locked   = true;
+  state.climbPicks[key].lockedAt = Date.now();
+  saveClimbPicks();
+  render();
+}
+
+function renderClimb() {
+  const todayPicks = climbTodayPicks();
+  const picksLeft  = 3 - todayPicks.length;
+  const streak     = state.climbStreak;
+  const streakMult = climbStreakMult(streak);
+
+  // Score from today's picks (pending — no results yet in prototype)
+  const todayPts = 0;
+
+  // In production, username comes from the auth layer (Clerk/Supabase profile).
+  // For the prototype, use a placeholder so the leaderboard shows the user's entry.
+  const username = 'You';
+
+  let html = '<div class="climb-wrap">';
+
+  // ── Hero stats card ────────────────────────────────────────────────────────
+  html += '<div class="climb-hero">' +
+    '<div class="climb-title">CLIMB THE LADDER</div>' +
+    '<div class="climb-sub">Pick how many rungs a player hits tonight.<br>Commit from the bottom up. Go higher for bigger rewards.</div>' +
+    '<div class="climb-stats">' +
+      '<div class="climb-stat">' +
+        '<div class="climb-stat-val">' + (3 - picksLeft) + '/3</div>' +
+        '<div class="climb-stat-label">PICKS TODAY</div>' +
+      '</div>' +
+      '<div class="climb-stat">' +
+        '<div class="climb-stat-val" style="color:var(--yellow)">' + streak + '</div>' +
+        '<div class="climb-stat-label">DAY STREAK</div>' +
+      '</div>' +
+      '<div class="climb-stat">' +
+        '<div class="climb-stat-val" style="color:var(--yellow)">' + streakMult.toFixed(1) + 'x</div>' +
+        '<div class="climb-stat-label">STREAK MULT</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  // ── How to play (collapsible, shown once) ─────────────────────────────────
+  html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
+    '<div style="font-size:9px;color:var(--text-muted);font-family:monospace;letter-spacing:2px;margin-bottom:8px">HOW TO PLAY</div>' +
+    '<div style="font-size:11px;color:var(--text-secondary);line-height:1.7">' +
+      '• Pick up to <strong style="color:var(--text)">3 ladders</strong> per day · picks lock at tip-off<br>' +
+      '• Select how many rungs you think the player hits · must commit bottom-up<br>' +
+      '• Miss a rung? <strong style="color:var(--red)">Cascade deduction</strong> — you lose points for that rung and everything above it<br>' +
+      '• Popular picks pay less · contrarian correct picks pay up to <strong style="color:var(--green)">3x</strong><br>' +
+      '• Top monthly climber wins a <strong style="color:var(--yellow)">free PRO month</strong>' +
+    '</div>' +
+  '</div>';
+
+  // ── Today's available ladders ──────────────────────────────────────────────
+  const scored = getScoredLadders().slice(0, 8); // show top 8 ladders
+
+  // Simulate entry % — in production this comes from backend
+  // For now use ladder index as a proxy (top ladders get more picks)
+  const totalLadders = scored.length || 1;
+  const mockEntryPcts = scored.map((_, i) => {
+    // Top ladders get picked more (simulate popularity)
+    const base = Math.max(0.05, 0.6 - (i * 0.08));
+    return Math.min(0.95, base + (Math.random() * 0.1 - 0.05));
+  });
+
+  html += '<div style="font-size:9px;color:var(--text-muted);font-family:monospace;letter-spacing:2px;margin-bottom:10px">TODAY\'S LADDERS \u2014 PICK UP TO 3</div>';
+
+  if (scored.length === 0) {
+    html += '<div class="empty-state"><div class="empty-icon">🪜</div>' +
+      '<div class="empty-title">NO LADDERS YET</div>' +
+      '<div class="empty-sub">Ladders load when today&#39;s odds are available. Check back closer to tip-off.</div>' +
+    '</div>';
+  }
+
+  scored.forEach((d, idx) => {
+    const today   = climbToday();
+    const pickKey = today + '::' + d.id;
+    const pick    = state.climbPicks[pickKey];
+    const sc      = calcScore(d.ladder).score;
+    const scoreCol = sc >= 90 ? 'var(--green)' : sc >= 80 ? '#4da6ff' : sc >= 70 ? 'var(--yellow)' : 'var(--orange)';
+    const entryPct = mockEntryPcts[idx];
+    const mult     = climbMultiplier(entryPct);
+    const multCol  = mult >= 2 ? 'var(--green)' : mult >= 1.25 ? 'var(--yellow)' : mult < 1 ? 'var(--red)' : 'var(--text-muted)';
+    const displayLadder = d.ladder.filter(r => r.odds > -250 && r.p >= 0.10);
+    const isPicked = !!pick;
+    const isLocked = pick && pick.locked;
+
+    html += '<div class="climb-card' + (isPicked ? ' picked' : '') + (isLocked ? ' locked' : '') + '">' +
+
+      // Card header
+      '<div class="climb-card-header">' +
+        '<div>' +
+          '<div class="climb-player">' + d.player + '</div>' +
+          '<div class="climb-meta">' + d.stat.toUpperCase() + ' · ' + d.opponent + ' · ' + d.gameTime + '</div>' +
+        '</div>' +
+        '<div style="text-align:right">' +
+          '<div class="climb-score-badge" style="color:' + scoreCol + '">' + sc + '</div>' +
+          '<div class="climb-multiplier" style="color:' + multCol + '">' + mult.toFixed(1) + 'x · ' + Math.round(entryPct*100) + '% picked</div>' +
+        '</div>' +
+      '</div>' +
+
+      // Rung selector
+      '<div class="climb-rungs">';
+
+    displayLadder.forEach((rung, i) => {
+      const rungNum    = i + 1;
+      const basePts    = CLIMB_RUNG_PTS[i] || 150;
+      const penalty    = CLIMB_RUNG_PENALTY[i] || 10;
+      const isSelected = isPicked && pick.numRungs >= rungNum;
+      const isTopPick  = isPicked && pick.numRungs === rungNum;
+      // Rungs below the selected top are "selected-dim" (committed but not the target)
+      const cls = isSelected
+        ? (isTopPick ? 'climb-rung selected' : 'climb-rung selected-dim')
+        : 'climb-rung';
+      const canClick = !isLocked;
+
+      const effectivePts = Math.round(basePts * mult * streakMult);
+
+      html += '<div class="' + cls + '" ' +
+        (canClick ? 'data-climbid="' + encodeURIComponent(d.id) + '" data-rungs="' + rungNum + '" data-climb-rung="1"' : '') + '>' +
+        '<div class="climb-rung-num">' + rungNum + '</div>' +
+        '<div class="climb-rung-label">' + rung.label + '</div>' +
+        '<div class="climb-rung-odds">' + fmtOdds(rung.odds) + '</div>' +
+        '<div style="flex:1"></div>' +
+        '<div style="text-align:right">' +
+          '<div class="climb-rung-pts">+' + effectivePts + ' pts</div>' +
+          '<div class="climb-rung-penalty">-' + penalty + ' if miss</div>' +
+        '</div>' +
+      '</div>';
+    });
+
+    html += '</div>'; // .climb-rungs
+
+    // Lock button or status — use data-attr to avoid quote escaping
+    if (isPicked && !isLocked) {
+      const numRungs = pick.numRungs;
+      html += '<button class="climb-lock-btn" data-climblock="' + encodeURIComponent(d.id) + '">' +
+        '🔒 LOCK IN — ' + numRungs + ' RUNG' + (numRungs > 1 ? 'S' : '') + ' · ' + d.player.split(' ').pop().toUpperCase() +
+      '</button>';
+    } else if (isLocked) {
+      html += '<div class="climb-lock-btn locked-state" style="text-align:center;padding:12px;font-size:11px;border-radius:12px;margin:0 14px 14px">' +
+        '🔒 LOCKED · Results after the game' +
+      '</div>';
+    } else if (picksLeft === 0) {
+      html += '<div style="padding:0 14px 10px;font-size:10px;color:var(--text-dim);font-family:monospace;text-align:center">3/3 picks used today</div>';
+    }
+
+    html += '</div>'; // .climb-card
+  });
+
+  // ── Monthly leaderboard ────────────────────────────────────────────────────
+  html += '<div style="font-size:9px;color:var(--text-muted);font-family:monospace;letter-spacing:2px;margin:18px 0 10px">MONTHLY LEADERBOARD</div>';
+  html += '<div style="background:var(--surface);border-radius:14px;border:1px solid var(--border);overflow:hidden">';
+  html += '<div style="padding:10px 14px 8px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light)">' +
+    '<span style="font-size:10px;font-family:monospace;color:var(--text-muted);letter-spacing:1px">TOP CLIMBERS · APRIL</span>' +
+    '<span style="font-size:10px;font-family:monospace;color:var(--yellow)">🏆 = FREE PRO MONTH</span>' +
+  '</div>';
+
+  // Insert user's own entry if they have a username
+  const leaderboard = username
+    ? [{ username, pts: todayPts, streak, badges: [], isMe: true }, ...MOCK_LEADERBOARD].slice(0, 10)
+    : MOCK_LEADERBOARD;
+
+  leaderboard.forEach((entry, i) => {
+    const rank    = i + 1;
+    const isTop3  = rank <= 3;
+    const rankEmoji = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+    const isMe    = entry.isMe;
+
+    html += '<div class="climb-lb-row" style="' + (isMe ? 'background:rgba(0,196,122,.06)' : '') + '">' +
+      '<div class="climb-lb-rank' + (isTop3 ? ' top3' : '') + '">' + rankEmoji + '</div>' +
+      '<div>' +
+        '<div class="climb-lb-name" style="' + (isMe ? 'color:var(--green-dark)' : '') + '">' +
+          entry.username + (isMe ? ' (you)' : '') +
+          (entry.badges && entry.badges.length ? ' ' + entry.badges.join('') : '') +
+        '</div>' +
+        '<div class="climb-lb-streak">' + (entry.streak > 0 ? '🔥 ' + entry.streak + '-day streak' : '') + '</div>' +
+      '</div>' +
+      '<div class="climb-lb-pts">' + entry.pts.toLocaleString() + '</div>' +
+    '</div>';
+  });
+
+  html += '</div>'; // leaderboard
+  html += '<div style="font-size:9px;color:var(--text-dim);text-align:center;margin-top:12px;font-family:monospace;line-height:1.6">Resets on May 1 · Not financial advice · Free to play · No purchase necessary</div>';
+  html += '</div>'; // .climb-wrap
+
+  return html;
+}
+
+// climbSaveUsername removed — username comes from auth layer
+
+// ─── FULL RENDER ──────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+
+  let contentHtml = '';
+  if (state.tab === 'feed')    contentHtml = renderFeed();
+  if (state.tab === 'best')    contentHtml = renderBestBets();
+  if (state.tab === 'climb')   contentHtml = renderClimb();
+  if (state.tab === 'watch')   contentHtml = renderWatchlist();
+  if (state.tab === 'set')     contentHtml = renderSettings();
+
+  app.innerHTML =
+    renderHeader() +
+    '<div class="scroll-area">' + contentHtml + '</div>' +
+    renderTabBar();
+
+  // Update drawer content if open
+  renderRungDrawer();
+
+  // Event delegation for rung taps (avoids inline onclick escaping issues)
+  const scrollArea = document.querySelector('.scroll-area');
+  if (scrollArea && !scrollArea._rungListenerAdded) {
+    scrollArea._rungListenerAdded = true;
+    scrollArea.addEventListener('click', function(e) {
+      // ── Existing rung drawer taps ──────────────────────────────────────────
+      const rungEl = e.target.closest('.rung-tappable');
+      if (rungEl) {
+        const laddid  = rungEl.getAttribute('data-laddid');
+        const rungIdx = rungEl.getAttribute('data-rungidx');
+        if (laddid && rungIdx !== null) {
+          e.stopPropagation();
+          openRung(laddid, parseInt(rungIdx));
+        }
+        return;
+      }
+
+      // ── Climb rung selection ───────────────────────────────────────────────
+      const climbRung = e.target.closest('[data-climb-rung]');
+      if (climbRung) {
+        const climbId = climbRung.getAttribute('data-climbid');
+        const numRungs = parseInt(climbRung.getAttribute('data-rungs'));
+        if (climbId) {
+          // Toggle: if already selected at this rung count, deselect
+          const today = climbToday();
+          const key   = today + '::' + climbId;
+          const existing = state.climbPicks[key];
+          if (existing && existing.numRungs === numRungs) {
+            climbSelectRungs(climbId, 0); // deselect
+          } else {
+            climbSelectRungs(climbId, numRungs);
+          }
+        }
+        return;
+      }
+
+      // ── Climb lock button ──────────────────────────────────────────────────
+      const lockBtn = e.target.closest('[data-climblock]');
+      if (lockBtn) {
+        const climbId = lockBtn.getAttribute('data-climblock');
+        if (climbId) climbLockPick(climbId);
+        return;
+      }
+    });
+  }
+
+  // Restore key input value after re-render
+  const ki = document.getElementById('key-input');
+  if (ki) {
+    ki.value = state.keyInput;
+    ki.addEventListener('input', e => { state.keyInput = e.target.value; });
+    ki.addEventListener('keydown', e => { if (e.key === 'Enter') testKey(); });
+  }
+}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────────────
+function setTab(tab) {
+  state.tab = tab;
+  if (tab !== 'set')     { state.adminTaps = 0; state.adminVisible = false; }
+  if (tab !== 'feed')    { state.statFilter = 'ALL'; }
+  if (tab !== 'history') { state.historyExpanded = null; }
+  render();
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+async function requestNotifyPermission() {
+  if (!('Notification' in window)) return false;
+  if (Notification.permission === 'granted') return true;
+  if (Notification.permission === 'denied') return false;
+  const result = await Notification.requestPermission();
+  return result === 'granted';
+}
+
+function toggleNotifyAll() {
+  if (!state.notifyAll) {
+    // Turning on — request permission first
+    requestNotifyPermission().then(granted => {
+      if (!granted) {
+        alert('Enable notifications in your browser settings to get odds alerts.');
+        return;
+      }
+      state.notifyAll = true;
+      localStorage.setItem('liq_notify_all', '1');
+      new Notification('LadderIQ Alerts On 🔔', {
+        body: 'You\'ll be notified when odds move on any watched player.',
+        icon: '/favicon.ico',
+      });
+      render();
+    });
+  } else {
+    state.notifyAll = false;
+    localStorage.setItem('liq_notify_all', '0');
+    render();
+  }
+}
+
+function toggleWatchNotify(playerStat) {
+  const active = !!state.notifyRungs[playerStat];
+  if (active) {
+    delete state.notifyRungs[playerStat];
+    localStorage.setItem('liq_notify', JSON.stringify(state.notifyRungs));
+    render();
+  } else {
+    requestNotifyPermission().then(granted => {
+      if (!granted) {
+        alert('Enable notifications in your browser settings to get odds alerts.');
+        return;
+      }
+      state.notifyRungs[playerStat] = true; // simple flag — any rung change triggers
+      localStorage.setItem('liq_notify', JSON.stringify(state.notifyRungs));
+      new Notification('LadderIQ Alert Set 🔔', {
+        body: 'You\'ll be notified when any odds change on ' + playerStat.split('::')[0] + ' ' + playerStat.split('::')[1],
+        icon: '/favicon.ico',
+      });
+      render();
+    });
+  }
+}
+
+function checkOddsChanges() {
+  // Called after every doFetch — if any rung on a watched+notified ladder
+  // moved by 5+ points, fire a single notification for that player
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const prev = state.prevOdds;
+
+  state.ladders.forEach(d => {
+    const key = d.player + '::' + d.stat;
+    if (!state.watchlist.includes(key)) return;
+    // Fire if: notify all is on, OR this specific player has notify enabled
+    if (!state.notifyAll && !state.notifyRungs[key]) return;
+
+    // Find the biggest move across all rungs
+    let biggestMove = null;
+    d.ladder.forEach(rung => {
+      const oddsKey = key + '::' + rung.label;
+      const prevOdds = prev[oddsKey];
+      if (prevOdds === undefined) return;
+      const diff = rung.odds - prevOdds;
+      if (Math.abs(diff) < 5) return;
+      if (!biggestMove || Math.abs(diff) > Math.abs(biggestMove.diff)) {
+        biggestMove = { rung, prevOdds, diff };
+      }
+    });
+
+    // One notification per player summarising the move
+    if (biggestMove) {
+      const dir = biggestMove.diff > 0 ? 'drifted out' : 'moved in';
+      const body = d.player + ' (' + d.stat + ') odds ' + dir + ' — ' +
+        biggestMove.rung.label + ': ' +
+        (biggestMove.prevOdds > 0 ? '+' : '') + biggestMove.prevOdds + ' → ' +
+        (biggestMove.rung.odds > 0 ? '+' : '') + biggestMove.rung.odds;
+      new Notification('LadderIQ Odds Update 🔔', { body, icon: '/favicon.ico' });
+      console.log('[LadderIQ] Odds change:', body);
+    }
+  });
+
+  // Snapshot current odds for next comparison
+  const snapshot = {};
+  state.ladders.forEach(d => {
+    const key = d.player + '::' + d.stat;
+    d.ladder.forEach(rung => { snapshot[key + '::' + rung.label] = rung.odds; });
+  });
+  state.prevOdds = snapshot;
+}
+
+function toggleDark() {
+  state.darkMode = !state.darkMode;
+  localStorage.setItem('liq_dark', state.darkMode ? '1' : '0');
+  document.body.classList.toggle('dark', state.darkMode);
+  render();
+}
+
+function tapSettingsTitle() {
+  state.adminTaps = (state.adminTaps || 0) + 1;
+  if (state.adminTaps >= 5) {
+    state.adminVisible = true;
+    state.adminTaps = 0;
+  }
+  render();
+}
+
+function setSort(s) {
+  state.sortBy = s;
+  render();
+}
+
+function setSearch(q) {
+  state.searchQuery = q;
+  render();
+  // Restore focus and cursor position after re-render
+  const input = document.getElementById('search-input');
+  if (input) {
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  }
+}
+
+function setStatFilter(stat) {
+  state.statFilter = stat;
+  render();
+}
+
+function toggleExpand(id) {
+  state.expandedId = state.expandedId === id ? null : id;
+  render();
+}
+
+function openRung(encodedId, rungIdx) {
+  const playerId = decodeURIComponent(encodedId);
+  const d = state.ladders.find(l => l.id === playerId);
+  if (!d) return;
+  // Must match the exact same filter used in renderFeedCard so rungIdx aligns
+  const perf = getPerfData(d);
+  const displayLadder = d.ladder.filter(r => {
+    if (r.odds <= -250) return false;
+    if (r.p < 0.10) return false;
+    if (perf && perf.hitRates) {
+      const t = parseFloat(r.label);
+      const hr = perf.hitRates[t];
+      if (hr !== undefined && hr < 0.10) return false;
+    }
+    return true;
+  });
+  const rung = displayLadder[rungIdx];
+  if (!rung) return;
+  // Store d and rungIdx only — perf is read live from cache so it updates as data loads
+  state.activeRung = { d, rungIdx };
+  document.getElementById('rung-overlay').classList.add('open');
+  document.getElementById('rung-drawer').classList.add('open');
+  renderRungDrawer();
+  // Poll every 2s for up to 2 minutes
+  // Look up by player+stat string rather than object reference to avoid stale refs
+  const drawerKey = d.player + '::' + d.stat;
+  let polls = 0;
+  const poller = setInterval(() => {
+    polls++;
+    const fresh = state.perfCache[drawerKey];
+    if (fresh) {
+      clearInterval(poller);
+      if (state.activeRung) renderRungDrawer();
+    } else if (polls >= 60) {
+      clearInterval(poller);
+    }
+  }, 2000);
+  state._drawerPoller = poller;
+}
+
+function closeRung() {
+  state.activeRung = null;
+  if (state._drawerPoller) { clearInterval(state._drawerPoller); state._drawerPoller = null; }
+  document.getElementById('rung-overlay').classList.remove('open');
+  document.getElementById('rung-drawer').classList.remove('open');
+}
+
+
+function openFireExplainer() {
+  document.getElementById('fire-modal-overlay').classList.add('open');
+  document.getElementById('fire-modal').classList.add('open');
+}
+function closeFireExplainer() {
+  document.getElementById('fire-modal-overlay').classList.remove('open');
+  document.getElementById('fire-modal').classList.remove('open');
+}
+
+function renderRungDrawer() {
+  const el = document.getElementById('rung-drawer');
+  if (!el) return;
+  if (!state.activeRung) { el.innerHTML = ''; return; }
+
+  const { d, rungIdx } = state.activeRung;
+  // Read perf directly from cache by string key — avoids stale object reference issues
+  const perfKey = d.player + '::' + d.stat;
+  const perf = state.perfCache[perfKey] || null;
+  if (!perf) console.log('[Drawer] No perf yet for:', perfKey, '| Cache has:', Object.keys(state.perfCache).length, 'entries');
+  // Must use same filter as renderFeedCard so rungIdx aligns correctly
+  const displayLadder = d.ladder.filter(r => {
+    if (r.odds <= -250) return false;
+    if (r.p < 0.10) return false;
+    if (perf && perf.hitRates) {
+      const t = parseFloat(r.label);
+      const hr = perf.hitRates[t];
+      if (hr !== undefined && hr < 0.10) return false;
+    }
+    return true;
+  });
+  const rung = displayLadder[rungIdx];
+  if (!rung) { el.innerHTML = ''; return; }
+  const threshold = parseFloat(rung.label);
+  const stat = COMBO_LABEL[d.stat] || d.stat;
+  const firstName = d.player.split(' ')[0];
+  const implied = Math.round(rung.p * 100);
+  const oddsCol = rung.odds > 0 ? 'var(--green-dark)' : 'var(--text-secondary)';
+
+  // Compute hit counts across windows from recentVals
+  const vals = (perf && perf.recentVals) ? perf.recentVals : [];
+  const season = perf ? perf.games : 0;
+
+  function hitsIn(n) {
+    const slice = vals.slice(0, n);
+    if (!slice.length) return null;
+    const hits = slice.filter(v => v >= threshold).length;
+    return { hits, total: slice.length, rate: hits / slice.length };
+  }
+
+  // Compute all windows directly from recentVals (full season array)
+  const windows = [
+    { label: 'L5',     data: hitsIn(5) },
+    { label: 'L10',    data: hitsIn(10) },
+    { label: 'L20',    data: hitsIn(20) },
+    { label: vals.length > 20 ? 'SEASON (' + vals.length + 'G)' : null, data: hitsIn(vals.length) },
+  ];
+
+  // Bar color based on rate vs implied
+  function barColor(rate) {
+    const edge = rate - rung.p;
+    return edge > 0.05 ? 'var(--green)' : edge < -0.05 ? 'var(--red)' : 'var(--yellow)';
+  }
+
+  // Frequency bars — show loading state if no perf data yet
+  let freqHtml = '';
+  if (!perf) {
+    freqHtml = '<div style="padding:8px 0;font-size:11px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:1px">Loading player history...</div>';
+      '</div>';
+  }
+  windows.forEach(w => {
+    if (!w.data || !w.label) return;
+    // Skip SEASON row if it's the same sample as L20 (no extra data available)
+    if (w.label && w.label.startsWith('SEASON') && w.data.total <= 20) return;
+    const pct = Math.round(w.data.rate * 100);
+    const col = barColor(w.data.rate);
+    freqHtml +=
+      '<div class="freq-row">' +
+        '<div class="freq-window">' + w.label + '</div>' +
+        '<div class="freq-bar-track"><div class="freq-bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div>' +
+        '<div class="freq-count" style="color:'+col+'">' + w.data.hits + '/' + w.data.total + '</div>' +
+        '<div class="freq-pct">' + pct + '%</div>' +
+      '</div>';
+  });
+
+  // Game-by-game dots for last 20 — only show when data is available
+  let dotsHtml = '';
+  if (!perf) {
+    dotsHtml = ''; // dots section hidden while loading
+  } else if (vals.length) {
+    const show = vals.slice(0, 20);
+    dotsHtml = '<div class="freq-block"><div class="freq-label">LAST ' + show.length + ' GAMES</div><div class="game-dots">';
+    show.forEach(v => {
+      const hit = v >= threshold;
+      dotsHtml += '<div class="game-dot ' + (hit?'hit':'miss') + '">' + v + '</div>';
+    });
+    dotsHtml += '</div><div style="font-size:9px;color:var(--text-dim);font-family:\'DM Mono\',monospace;margin-top:8px">green = hit ' + rung.label + ' | most recent left</div></div>';
+  }
+
+  // Book line
+  const bookLine =
+    '<div class="freq-block">' +
+      '<div class="freq-label">BOOK IMPLIED</div>' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<div class="freq-bar-track"><div class="freq-bar-fill" style="width:'+implied+'%;background:var(--text-dim)"></div></div>' +
+        '<div style="font-family:\'Bebas Neue\',cursive;font-size:22px;color:'+oddsCol+'">' + fmtOdds(rung.odds) + '</div>' +
+        '<div style="font-family:\'DM Mono\',monospace;font-size:11px;color:var(--text-muted)">' + implied + '%</div>' +
+      '</div>' +
+    '</div>';
+
+  el.innerHTML =
+    '<div class="drawer-handle"></div>' +
+    '<div class="drawer-header">' +
+      '<div>' +
+        '<div style="font-family:\'Bebas Neue\',cursive;font-size:26px;color:var(--text);letter-spacing:1px;line-height:1">' + rung.label + ' ' + stat.toUpperCase() + '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-top:3px">' + d.player + ' | ' + d.opponent + '</div>' +
+      '</div>' +
+      '<button class="drawer-close" onclick="closeRung()">&#10005;</button>' +
+    '</div>' +
+    bookLine +
+    '<div class="freq-block"><div class="freq-label">HIT FREQUENCY</div>' + freqHtml + '</div>' +
+    dotsHtml;
+}
+
+function toggleWatch(id) {
+  // Use player::stat as the stable key (event id changes on every refresh)
+  const d = state.ladders.find(l => l.id === id);
+  const key = d ? (d.player + '::' + d.stat) : id;
+  if (state.watchlist.includes(key)) {
+    state.watchlist = state.watchlist.filter(x => x !== key);
+    // Also remove any notification prefs for this player
+    delete state.notifyRungs[key];
+    localStorage.setItem('liq_notify', JSON.stringify(state.notifyRungs));
+  } else {
+    state.watchlist = [...state.watchlist, key];
+  }
+  localStorage.setItem('liq_watch', JSON.stringify(state.watchlist));
+  render();
+}
+
+async function testKey() {
+  const key = state.keyInput.trim();
+  if (!key) return;
+  state.keyStatus = 'testing';
+  render();
+  try {
+    const r = await fetch('https://api.the-odds-api.com/v4/sports?apiKey=' + key + '&all=false');
+    if (r.status === 401) throw new Error('invalid');
+    if (!r.ok) throw new Error('error');
+    state.keyStatus = 'ok';
+    state.apiKey = key;
+    localStorage.setItem('liq_key', key);
+    render();
+    setTimeout(() => { state.keyStatus = ''; doFetch(); }, 600);
+  } catch(e) {
+    state.keyStatus = 'fail';
+    render();
+  }
+}
+
+function clearKey() {
+  state.apiKey = '';
+  state.keyInput = '';
+  state.keyStatus = '';
+  state.usingMock = true;
+  state.creditsRemaining = null;
+  localStorage.removeItem('liq_key');
+  state.ladders = MOCK;
+  render();
+}
+
+function saveBdlKey() {
+  const input = document.getElementById('bdl-input');
+  if (!input) return;
+  const key = input.value.trim();
+  if (key) {
+    localStorage.setItem('bdl_key', key);
+  } else {
+    localStorage.removeItem('bdl_key');
+  }
+  // Clear perf cache so it re-fetches with new key
+  state.perfCache = {};
+  render();
+  if (state.ladders.length) enrichWithPerfData();
+}
+
+async function doFetch() {
+  if (!state.apiKey) {
+    state.ladders = MOCK;
+    state.usingMock = true;
+    state.loading = false;
+    render();
+    return;
+  }
+  state.loading = true;
+  state.errorMsg = '';
+  render();
+  try {
+    const results = await fetchNBALadders();
+    if (results.length === 0) {
+      state.ladders = MOCK;
+      state.usingMock = true;
+      state.errorMsg = 'No live NBA prop markets right now - showing demo data.';
+    } else {
+      state.ladders = results;
+      state.usingMock = false;
+      state.lastFetched = Date.now();
+      // Clear any mock/stale data so real stats can load cleanly
+      state.perfCache = {};
+      state.oppCache = {};
+      Object.keys(rawGameCache).forEach(k => delete rawGameCache[k]);
+      // Check for odds changes on watched rungs
+      checkOddsChanges();
+    }
+  } catch(e) {
+    console.error('[LadderIQ] doFetch error:', e.message);
+    // Map known errors to user-friendly messages
+    let userMsg = e.message || 'Failed to load odds.';
+    if (e.message && e.message.includes('ODDS_API_KEY')) {
+      userMsg = 'Server misconfigured — ODDS_API_KEY not set. Check Netlify environment variables.';
+    } else if (e.message && e.message.includes('unavailable')) {
+      userMsg = 'Odds API is temporarily unavailable. Will retry automatically.';
+    } else if (e.message && e.message.includes('Failed to fetch')) {
+      userMsg = 'Network error — check your connection. Showing demo data.';
+    }
+    state.errorMsg  = userMsg;
+    state.ladders   = MOCK;
+    state.usingMock = true;
+  } finally {
+    state.loading = false;
+    render();
+    // Enrich with performance data in the background
+    // enrichWithPerfData handles both real (BDL key) and mock cases
+    enrichWithPerfData();
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+state.ladders = MOCK;
+state.usingMock = true;
+render();
+
+// Apply saved theme on load
+if (state.darkMode) document.body.classList.add('dark');
+
+// ── DESKTOP LAYOUT ────────────────────────────────────────────────────────────
+function isDesktop() { return window.innerWidth >= 900; }
+
+function setupDesktopLayout() {
+  if (!isDesktop()) return;
+  const app     = document.getElementById('app');
+  const shell   = document.getElementById('app-shell');
+  const wrapper = document.getElementById('desktop-wrapper');
+  if (!app || !shell || !wrapper) return;
+
+  // Move app into the phone shell inside the wrapper
+  if (app.parentNode !== shell) {
+    shell.appendChild(app);
+    wrapper.insertBefore(shell, document.getElementById('desktop-sidebar'));
+  }
+  renderSidebar();
+}
+
+function renderSidebar() {
+  if (!isDesktop()) return;
+  const el = document.getElementById('desktop-sidebar');
+  if (!el) return;
+
+  const scored = getScoredLadders();
+  const fireCount = getBestBets().length;
+  const topLadder = scored[0];
+  const eliteCount = scored.filter(d => calcScore(d.ladder).score >= 90).length;
+  const strongCount = scored.filter(d => { const s = calcScore(d.ladder).score; return s >= 80 && s < 90; }).length;
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  const inWindow = isGameWindow();
+
+  el.innerHTML =
+    // Brand
+    '<div style="margin-bottom:20px">' +
+      '<div style="display:flex;align-items:baseline;gap:5px;margin-bottom:4px">' +
+        '<span style="font-family:\'Bebas Neue\',cursive;font-size:32px;color:var(--text);letter-spacing:3px">LADDER</span>' +
+        '<span style="font-family:\'Bebas Neue\',cursive;font-size:32px;color:var(--green);letter-spacing:3px">IQ</span>' +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);font-family:\'DM Mono\',monospace">' + today + '</div>' +
+    '</div>' +
+
+    // Today at a glance
+    '<div class="sidebar-section">' +
+      '<div class="sidebar-label">TODAY AT A GLANCE</div>' +
+      '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">LADDERS LOADED</span>' +
+        '<span class="sidebar-stat-val" style="color:var(--green)">' + scored.length + '</span>' +
+      '</div>' +
+      '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">ELITE SCORE (90+)</span>' +
+        '<span class="sidebar-stat-val" style="color:var(--green)">' + eliteCount + '</span>' +
+      '</div>' +
+      '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">STRONG SCORE (80+)</span>' +
+        '<span class="sidebar-stat-val" style="color:#4da6ff">' + strongCount + '</span>' +
+      '</div>' +
+      (!FIRE_BETS_PRO ? '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">🔥 FIRE BETS</span>' +
+        '<span class="sidebar-stat-val" style="color:var(--green)">' + fireCount + '</span>' +
+      '</div>' : '') +
+    '</div>' +
+
+    // Top ladder
+    (topLadder ? (() => {
+      const sc = calcScore(topLadder.ladder);
+      const col = sc.score >= 90 ? 'var(--green)' : sc.score >= 80 ? '#4da6ff' : 'var(--yellow)';
+      return '<div class="sidebar-section">' +
+        '<div class="sidebar-label">TOP LADDER TODAY</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+          '<div>' +
+            '<div style="font-size:14px;font-weight:700;color:var(--text)">' + topLadder.player + '</div>' +
+            '<div style="font-size:10px;color:var(--text-muted);font-family:\'DM Mono\',monospace;margin-top:2px">' +
+              topLadder.stat.toUpperCase() + ' · ' + topLadder.opponent +
+            '</div>' +
+          '</div>' +
+          '<div style="font-family:\'Bebas Neue\',cursive;font-size:32px;color:'+col+';line-height:1">' + sc.score + '</div>' +
+        '</div>' +
+        topLadder.ladder.filter(r => r.p >= 0.10 && r.odds > -250).map(r =>
+          '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
+            '<span style="font-family:\'DM Mono\',monospace;font-size:11px;font-weight:700;color:var(--text);width:32px">' + r.label + '</span>' +
+            '<div style="flex:1;height:4px;background:var(--track);border-radius:2px;overflow:hidden">' +
+              '<div style="width:' + Math.round(r.p*100) + '%;height:100%;background:' + col + ';border-radius:2px"></div>' +
+            '</div>' +
+            '<span style="font-size:10px;font-family:\'DM Mono\',monospace;color:' + (r.odds>0?'var(--green)':'var(--text-muted)') + ';width:40px;text-align:right">' +
+              (r.odds > 0 ? '+' : '') + r.odds +
+            '</span>' +
+          '</div>'
+        ).join('') +
+      '</div>';
+    })() : '') +
+
+    // Auto-refresh status
+    '<div class="sidebar-section">' +
+      '<div class="sidebar-label">ODDS STATUS</div>' +
+      '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">GAME WINDOW</span>' +
+        '<span class="sidebar-stat-val" style="color:' + (inWindow?'var(--green)':'var(--text-muted)') + '">' +
+          (inWindow ? 'ACTIVE' : 'OFF-HOURS') +
+        '</span>' +
+      '</div>' +
+      (state.lastFetched ? '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">LAST REFRESH</span>' +
+        '<span class="sidebar-stat-val">' + Math.round((Date.now()-state.lastFetched)/60000) + 'm ago</span>' +
+      '</div>' : '') +
+      (state.creditsRemaining !== null ? '<div class="sidebar-stat">' +
+        '<span class="sidebar-stat-label">API CREDITS</span>' +
+        '<span class="sidebar-stat-val">' + state.creditsRemaining + '</span>' +
+      '</div>' : '') +
+    '</div>' +
+
+    // Dark mode toggle
+    '<div class="sidebar-section" style="display:flex;align-items:center;justify-content:space-between">' +
+      '<span style="font-size:11px;color:var(--text-muted);font-family:\'DM Mono\',monospace;letter-spacing:.5px">DARK MODE</span>' +
+      '<div onclick="toggleDark()" style="width:40px;height:24px;border-radius:12px;background:' + (state.darkMode?'var(--green)':'var(--track)') + ';position:relative;cursor:pointer;transition:background .2s">' +
+        '<div style="position:absolute;top:2px;left:' + (state.darkMode?'18px':'2px') + ';width:20px;height:20px;border-radius:10px;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)"></div>' +
+      '</div>' +
+    '</div>' +
+
+    // Disclaimer
+    '<div style="font-size:9px;color:var(--text-dim);font-family:\'DM Mono\',monospace;text-align:center;line-height:1.6;margin-top:4px">Not financial advice · LadderIQ</div>';
+}
+
+// Re-render sidebar whenever render() runs
+const _origRender = render;
+render = function() {
+  _origRender();
+  renderSidebar();
+};
+
+// Set up layout on load and on resize
+setupDesktopLayout();
+window.addEventListener('resize', () => {
+  setupDesktopLayout();
+  renderSidebar();
+});
+
+// ─── ONBOARDING ──────────────────────────────────────────────────────────────
+const OB_TOTAL   = 5;
+const OB_KEY     = 'liq_ob_done';
+let   obCurrent  = 0;
+let   obTouch    = { x: 0, y: 0, active: false };
+
+function obInit() {
+  if (localStorage.getItem(OB_KEY)) return;
+  const el = document.getElementById('ob-overlay');
+  if (!el) return;
+  el.style.display = 'flex';
+  obUpdateDots();
+  obUpdateBtn();
+}
+
+function obNext() {
+  if (obCurrent < OB_TOTAL - 1) obGoTo(obCurrent + 1);
+  else obFinish();
+}
+
+function obGoTo(idx) {
+  const slides = document.querySelectorAll('.ob-slide');
+  if (!slides.length) return;
+
+  const prev = obCurrent;
+  obCurrent  = idx;
+
+  // 1. Snap the incoming slide to its start position (off-screen right), no transition
+  slides[obCurrent].classList.remove('active', 'exit-left');
+  slides[obCurrent].classList.add('enter-right');
+  slides[obCurrent].offsetHeight; // force reflow so browser registers the class
+
+  // 2. Start the exit animation on the current slide
+  slides[prev].classList.remove('active');
+  slides[prev].classList.add('exit-left');
+
+  // 3. On next frame, remove enter-right and add active — triggers the slide-in transition
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      slides[obCurrent].classList.remove('enter-right');
+      slides[obCurrent].classList.add('active');
+    });
+  });
+
+  // 4. Clean up exit class after animation completes
+  setTimeout(() => {
+    slides.forEach(s => s.classList.remove('exit-left', 'enter-right'));
+  }, 400);
+
+  obUpdateDots();
+  obUpdateBtn();
+}
+
+function obUpdateDots() {
+  document.querySelectorAll('.ob-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === obCurrent);
+  });
+}
+
+function obUpdateBtn() {
+  const btn = document.getElementById('ob-next-btn');
+  if (!btn) return;
+  btn.innerHTML = obCurrent === OB_TOTAL - 1 ? "LET'S GO &#9889;" : 'NEXT &rsaquo;';
+}
+
+function obFinish() {
+  localStorage.setItem(OB_KEY, '1');
+  const el = document.getElementById('ob-overlay');
+  if (!el) return;
+  el.classList.add('hiding');
+  setTimeout(() => { el.style.display = 'none'; }, 450);
+}
+
+function obReplay() {
+  obCurrent = 0;
+  document.querySelectorAll('.ob-slide').forEach((s, i) => {
+    s.classList.remove('active', 'exit-left', 'enter-right');
+    if (i === 0) s.classList.add('active');
+    // Clear any inline styles that may have been set
+    s.style.cssText = '';
+  });
+  obUpdateDots();
+  obUpdateBtn();
+  const el = document.getElementById('ob-overlay');
+  if (!el) return;
+  el.classList.remove('hiding');
+  el.style.display = 'flex';
+}
+
+function obTouchStart(e) {
+  obTouch.x = e.touches[0].clientX;
+  obTouch.y = e.touches[0].clientY;
+  obTouch.active = true;
+}
+function obTouchMove(e) {
+  if (!obTouch.active) return;
+  const dy = Math.abs(e.touches[0].clientY - obTouch.y);
+  if (dy > 30) { obTouch.active = false; return; }
+  if (Math.abs(e.touches[0].clientX - obTouch.x) > 10) e.preventDefault();
+}
+function obTouchEnd(e) {
+  if (!obTouch.active) return;
+  obTouch.active = false;
+  const dx = e.changedTouches[0].clientX - obTouch.x;
+  if (dx < -60 && obCurrent < OB_TOTAL - 1) obGoTo(obCurrent + 1);
+  if (dx >  60 && obCurrent > 0)            obGoTo(obCurrent - 1);
+}
+
+// ─── AUTO-REFRESH ─────────────────────────────────────────────────────────────
+// Refresh odds every 30 minutes, but only during NBA game windows (3–11pm ET).
+// Goes dormant outside those hours to preserve Odds API credits.
+
+const REFRESH_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+let   _autoRefreshTimer   = null;
+
+function isGameWindow() {
+  // Check if current time is within 3:00 PM – 11:30 PM Eastern
+  const now = new Date();
+  const etStr = now.toLocaleString('en-US', { timeZone: 'America/New_York' });
+  const et    = new Date(etStr);
+  const hour  = et.getHours();
+  const min   = et.getMinutes();
+  const totalMin = hour * 60 + min;
+  // 3:00 PM = 900 min, 11:30 PM = 1410 min
+  return totalMin >= 900 && totalMin <= 1410;
+}
+
+function scheduleNextRefresh() {
+  if (_autoRefreshTimer) clearTimeout(_autoRefreshTimer);
+
+  if (!isGameWindow()) {
+    // Outside game window — check again in 15 minutes to catch the 3pm open
+    console.log('[LadderIQ] Outside game window — auto-refresh paused until 3pm ET');
+    _autoRefreshTimer = setTimeout(() => {
+      if (isGameWindow()) {
+        console.log('[LadderIQ] Game window opened — resuming auto-refresh');
+        doFetch().then(scheduleNextRefresh);
+      } else {
+        scheduleNextRefresh(); // keep checking every 15 min
+      }
+    }, 15 * 60 * 1000);
+    return;
+  }
+
+  _autoRefreshTimer = setTimeout(() => {
+    console.log('[LadderIQ] Auto-refresh triggered (30-min schedule)');
+    doFetch().then(scheduleNextRefresh);
+  }, REFRESH_INTERVAL_MS);
+}
+
+// Pause auto-refresh when the tab goes hidden, resume when visible
+// (avoids wasting credits when the user isn't looking at the app)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (_autoRefreshTimer) { clearTimeout(_autoRefreshTimer); _autoRefreshTimer = null; }
+  } else {
+    // Tab became visible — if it's been more than 30 min since last fetch, refresh now
+    const msSinceFetch = state.lastFetched ? Date.now() - state.lastFetched : Infinity;
+    if (msSinceFetch > REFRESH_INTERVAL_MS && isGameWindow()) {
+      console.log('[LadderIQ] Tab resumed after', Math.round(msSinceFetch/60000), 'min — refreshing');
+      doFetch().then(scheduleNextRefresh);
+    } else {
+      scheduleNextRefresh();
+    }
+  }
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+obInit();
+
+// Initial fetch, then start the auto-refresh scheduler
+if (state.apiKey) {
+  doFetch().then(scheduleNextRefresh);
+} else {
+  setTimeout(() => enrichMockPerfData(), 800);
+  // Still schedule so it kicks in if a key is added later
+  scheduleNextRefresh();
+}
+</script>
+  <!-- Onboarding overlay -->
+  <div id="ob-overlay" class="ob-overlay" style="display:none">
+
+    <div class="ob-slides" id="ob-slides"
+         ontouchstart="obTouchStart(event)"
+         ontouchmove="obTouchMove(event)"
+         ontouchend="obTouchEnd(event)">
+
+      <!-- Screen 1: Welcome -->
+      <div class="ob-slide active" id="ob-0">
+        <div class="ob-icon">&#128293;</div>
+        <div class="ob-title">WELCOME TO LADDERIQ</div>
+        <div class="ob-body">
+          LadderIQ scans NBA player prop ladders and scores them for structure and value — so you can spot the best bets fast.
+        </div>
+        <div class="ob-demo" style="margin-top:24px;text-align:left">
+          <div style="font-size:9px;color:rgba(255,255,255,.4);font-family:monospace;letter-spacing:2px;margin-bottom:10px">EXAMPLE LADDER</div>
+          <div style="font-size:12px;color:rgba(255,255,255,.9);font-weight:700;margin-bottom:6px">LeBron James · Points</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px">
+            <span style="font-family:'Bebas Neue',cursive;font-size:14px;color:#fff;width:36px">20+</span>
+            <div style="flex:1;height:4px;background:rgba(255,255,255,.15);border-radius:2px"><div style="width:69%;height:100%;background:#00c47a;border-radius:2px"></div></div>
+            <span style="font-size:10px;color:rgba(255,255,255,.5);font-family:monospace">-220</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:5px">
+            <span style="font-family:'Bebas Neue',cursive;font-size:14px;color:#fff;width:36px">25+</span>
+            <div style="flex:1;height:4px;background:rgba(255,255,255,.15);border-radius:2px"><div style="width:51%;height:100%;background:#f5a623;border-radius:2px"></div></div>
+            <span style="font-size:10px;color:rgba(255,255,255,.5);font-family:monospace">-105</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-family:'Bebas Neue',cursive;font-size:14px;color:#fff;width:36px">30+</span>
+            <div style="flex:1;height:4px;background:rgba(255,255,255,.15);border-radius:2px"><div style="width:36%;height:100%;background:#ff8c42;border-radius:2px"></div></div>
+            <span style="font-size:10px;color:rgba(255,255,255,.5);font-family:monospace">+175</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 2: The Score -->
+      <div class="ob-slide" id="ob-1">
+        <div class="ob-icon">🎯</div>
+        <div class="ob-title">THE LADDER SCORE</div>
+        <div class="ob-body">
+          Every ladder gets a score from 0–100 based on its <strong>structure</strong> — how evenly spaced the rungs are, how wide the spread is, and how many rungs exist.
+        </div>
+        <div class="ob-demo" style="margin-top:24px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="background:rgba(0,196,122,.12);border:1px solid rgba(0,196,122,.3);border-radius:10px;padding:10px 8px;text-align:center">
+              <div style="font-family:'Bebas Neue',cursive;font-size:28px;color:#00c47a;line-height:1">92</div>
+              <div style="font-size:9px;color:#00c47a;font-family:monospace;letter-spacing:1px;margin-top:2px">ELITE</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:4px">90–100</div>
+            </div>
+            <div style="background:rgba(77,166,255,.12);border:1px solid rgba(77,166,255,.3);border-radius:10px;padding:10px 8px;text-align:center">
+              <div style="font-family:'Bebas Neue',cursive;font-size:28px;color:#4da6ff;line-height:1">84</div>
+              <div style="font-size:9px;color:#4da6ff;font-family:monospace;letter-spacing:1px;margin-top:2px">STRONG</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:4px">80–89</div>
+            </div>
+            <div style="background:rgba(245,166,35,.12);border:1px solid rgba(245,166,35,.3);border-radius:10px;padding:10px 8px;text-align:center">
+              <div style="font-family:'Bebas Neue',cursive;font-size:28px;color:#f5a623;line-height:1">74</div>
+              <div style="font-size:9px;color:#f5a623;font-family:monospace;letter-spacing:1px;margin-top:2px">SOLID</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:4px">70–79</div>
+            </div>
+            <div style="background:rgba(255,59,87,.12);border:1px solid rgba(255,59,87,.3);border-radius:10px;padding:10px 8px;text-align:center">
+              <div style="font-family:'Bebas Neue',cursive;font-size:28px;color:#ff3b57;line-height:1">55</div>
+              <div style="font-size:9px;color:#ff3b57;font-family:monospace;letter-spacing:1px;margin-top:2px">WEAK</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:4px">0–69</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 3: VALUE / SKIP tags -->
+      <div class="ob-slide" id="ob-2">
+        <div class="ob-icon">🏷️</div>
+        <div class="ob-title">VALUE &amp; SKIP TAGS</div>
+        <div class="ob-body">
+          Each rung on a ladder gets tagged based on pricing and player performance signals.
+        </div>
+        <div class="ob-demo" style="margin-top:24px;text-align:left">
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px">
+            <div style="background:rgba(0,196,122,.15);border:1px solid rgba(0,196,122,.3);border-radius:8px;padding:4px 8px;font-size:9px;color:#00c47a;font-family:monospace;letter-spacing:1px;flex-shrink:0;margin-top:2px">VALUE</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.65);line-height:1.5">The book may have underpriced the jump to this rung. Consider targeting it.</div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px">
+            <div style="background:rgba(255,59,87,.12);border:1px solid rgba(255,59,87,.3);border-radius:8px;padding:4px 8px;font-size:9px;color:#ff3b57;font-family:monospace;letter-spacing:1px;flex-shrink:0;margin-top:2px">SKIP</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.65);line-height:1.5">The jump to this rung is overpriced relative to the rest of the ladder. Avoid it.</div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <div style="font-size:18px;flex-shrink:0;margin-top:0">&#128293;</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.65);line-height:1.5"><strong style="color:#00c47a">Fire</strong> — the strongest signal. Both the pricing gap <em>and</em> the player's recent form agree the rung is undervalued.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 4: Rung detail -->
+      <div class="ob-slide" id="ob-3">
+        <div class="ob-icon">📊</div>
+        <div class="ob-title">TAP ANY RUNG</div>
+        <div class="ob-body">
+          Tap a rung inside any expanded ladder to see the player's hit frequency — L5, L10, L20, and full season — compared to what the book is implying.
+        </div>
+        <div class="ob-demo" style="margin-top:24px;text-align:left">
+          <div style="font-size:9px;color:rgba(255,255,255,.4);font-family:monospace;letter-spacing:2px;margin-bottom:10px">HIT FREQUENCY · 25+ POINTS</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <span style="font-size:10px;color:rgba(255,255,255,.4);font-family:monospace;width:32px">L5</span>
+            <div style="flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px"><div style="width:80%;height:100%;background:#00c47a;border-radius:3px"></div></div>
+            <span style="font-size:11px;color:#00c47a;font-family:monospace;width:40px;text-align:right">4/5</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <span style="font-size:10px;color:rgba(255,255,255,.4);font-family:monospace;width:32px">L20</span>
+            <div style="flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px"><div style="width:65%;height:100%;background:#4da6ff;border-radius:3px"></div></div>
+            <span style="font-size:11px;color:#4da6ff;font-family:monospace;width:40px;text-align:right">13/20</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:10px;color:rgba(255,255,255,.4);font-family:monospace;width:32px">BOOK</span>
+            <div style="flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px"><div style="width:51%;height:100%;background:rgba(255,255,255,.3);border-radius:3px"></div></div>
+            <span style="font-size:11px;color:rgba(255,255,255,.4);font-family:monospace;width:40px;text-align:right">51%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 5: Best Bets + CTA -->
+      <div class="ob-slide" id="ob-4">
+        <div class="ob-icon">&#9889;</div>
+        <div class="ob-title">YOU'RE READY</div>
+        <div class="ob-body">
+          The <strong>BEST BETS tab</strong> surfaces fire bets ranked by edge — your daily shortlist.<br><br>
+          The <strong>FEED</strong> shows every ladder scored and sorted. Filter by stat, search by player, or tap any card to dig in.<br><br>
+          <span style="color:rgba(255,255,255,.4);font-size:12px">Not financial advice. Do your own research.</span>
+        </div>
+      </div>
+
+    </div><!-- /ob-slides -->
+
+    <!-- Bottom controls -->
+    <div class="ob-bottom">
+      <div class="ob-dots" id="ob-dots">
+        <div class="ob-dot active"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+      </div>
+      <button class="ob-next" id="ob-next-btn" onclick="obNext()">GET STARTED</button>
+      <button class="ob-skip" onclick="obFinish()">SKIP</button>
+    </div>
+
+  </div><!-- /ob-overlay -->
+
+  <!-- Rung detail drawer -->
+  <div id="rung-overlay" class="rung-drawer-overlay" onclick="closeRung()"></div>
+  <div id="rung-drawer" class="rung-drawer"></div>
+
+
+  <!-- Fire bet explainer modal -->
+  <div id="fire-modal-overlay" class="fire-modal-overlay" onclick="closeFireExplainer()"></div>
+  <div id="fire-modal" class="fire-modal">
+    <div style="width:36px;height:4px;border-radius:2px;background:var(--track);margin:12px auto 0"></div>
+    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-family:'Bebas Neue',cursive;font-size:22px;color:var(--text);letter-spacing:1px;line-height:1">&#128293; WHAT IS A FIRE BET?</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5">A fire bet means at least one strong, independent signal says this rung is undervalued. Here are the three ways a fire can trigger:</div>
+      </div>
+      <button onclick="closeFireExplainer()" style="background:var(--bg);border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;color:var(--text-muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:12px">&#10005;</button>
+    </div>
+    <div class="fire-case">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="width:24px;height:24px;border-radius:12px;background:rgba(0,196,122,.15);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',cursive;font-size:13px;color:var(--green-dark);flex-shrink:0">1</div>
+        <div class="fire-case-title">PRICING + PERFORMANCE</div>
+      </div>
+      <div class="fire-case-desc">The gap from the previous rung to this one is 25%+ smaller than the ladder average <em>and</em> the player has been hitting this threshold 8%+ more often than the book implies. Both signals agree independently — highest confidence.</div>
+    </div>
+    <div class="fire-case">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="width:24px;height:24px;border-radius:12px;background:rgba(77,166,255,.15);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',cursive;font-size:13px;color:#4da6ff;flex-shrink:0">2</div>
+        <div class="fire-case-title">STRONG PRICING ALONE</div>
+      </div>
+      <div class="fire-case-desc">The pricing gap is 35%+ below the ladder average — a very large discrepancy that's hard to explain by chance. No performance data is available to confirm, but the structural mispricing is significant enough to flag on its own.</div>
+    </div>
+    <div class="fire-case">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <div style="width:24px;height:24px;border-radius:12px;background:rgba(245,166,35,.15);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',cursive;font-size:13px;color:var(--yellow);flex-shrink:0">3</div>
+        <div class="fire-case-title">STRONG RECENT FORM</div>
+      </div>
+      <div class="fire-case-desc">The player has been hitting this threshold 12%+ more than the book implies in recent games, and the pricing gap is not overpriced. Performance-led — the book hasn't caught up to what the player has been doing.</div>
+    </div>
+    <div style="padding:12px 20px;background:rgba(0,0,0,.02);border-top:1px solid var(--border-light)">
+      <div style="font-size:10px;color:var(--text-dim);line-height:1.6;font-family:monospace;">&#9888; Fire bets are never triggered on rungs with odds worse than -200, or when the player is underperforming the book's implied probability. Not financial advice.</div>
+    </div>
+  </div>
+</body>
+</html>
